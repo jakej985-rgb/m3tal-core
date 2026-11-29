@@ -29,6 +29,21 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 - Plugin manifests may set `spec.autostart: false` to opt out of automatic startup (global `M3TAL_PLUGINS_AUTOSTART=0` also disables it).
 - Plugin manifest `spec.command` and UI wildcard paths are validated before filesystem/exec use.
 
+## [0.25.3] - 2026-11-29
+
+### Overview & Release Highlights
+Release v0.25.3 delivers updates across 2 commits, providing system orchestration primitives, Debian distribution, and ecosystem automation.
+
+### 🛠️ Developer Toolchains & CI/CD
+- **Merge pull request #149 from jakej985-rgb/docs/github-wiki** (`1e198023`):
+  - *What Changed*: docs(wiki): add GitHub Wiki pages and sync workflow
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **docs(wiki): add GitHub Wiki pages and sync workflow** (`00b6a6f9`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+
+---
+
 ## [0.25.2] - 2026-11-11
 
 ### Overview & Release Highlights
