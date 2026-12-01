@@ -24,7 +24,7 @@ URL query parameters are not accepted: tokens in URLs leak via logs, browser his
 Accepted credentials are:
 
 - `API_TOKEN` from the environment or `/etc/m3tal/.env`, when configured. This static token has full access.
-- API keys created under **Settings → API Keys** or `POOST /api/v2/auth/keys`.
+- API keys created under **Settings → API Keys** or `POST /api/v2/auth/keys`.
 - The primary local key synced to `~/.config/m3tal/api_keys.json` for plugin access.
 
 ## Response envelope
@@ -192,7 +192,7 @@ Core supervises external plugins as subprocesses and communicates over JSON-RPC 
 - `m3tal.collect`
 - `m3tal.action`
 
-m3tal.shutdown` is not currently implemented by the Core host. Core stops plugins by closing stdin, sending `SIGINT`, and then terminating the process if needed.
+`m3tal.shutdown` is not currently implemented by the Core host. Core stops plugins by closing stdin, sending `SIGINT`, and then terminating the process if needed.
 
 Core injects these environment variables into plugin processes:
 
