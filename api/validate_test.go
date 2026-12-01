@@ -13,7 +13,7 @@ import (
 
 func TestSanitizePluginName(t *testing.T) {
 	valid := []string{
-		"docker-monitor", "m3tal-plugin-ai", "mesh-cluster",
+		"docker-monitor", "m3tal-plugin-ai", "mesh-node",
 		"plugin.v2", "a", "A1_-x",
 	}
 	for _, name := range valid {

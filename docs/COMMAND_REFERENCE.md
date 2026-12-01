@@ -24,7 +24,7 @@ URL query parameters are not accepted: tokens in URLs leak via logs, browser his
 Accepted credentials are:
 
 - `API_TOKEN` from the environment or `/etc/m3tal/.env`, when configured. This static token has full access.
-- API keys created under **Settings → API Keys** or `POST /api/v2/auth/keys`.
+- API keys created under **Settings → API Keys** or `POOST /api/v2/auth/keys`.
 - The primary local key synced to `~/.config/m3tal/api_keys.json` for plugin access.
 
 ## Response envelope
@@ -153,7 +153,7 @@ Plugin routes use the manifest `metadata.name` or a supported alias such as the 
 
 - `method: "system"` (default; `"sudo"` accepted as an alias) runs `dpkg -i` directly — the API service executes as root, so no sudo password is accepted or needed. Requires the service to run as root; dependencies are auto-resolved with `apt-get install -f -y`.
 - `method: "user"` extracts the staged package into `~/.config/m3tal/plugins/<name>` without system installation.
-- `mode` and `package` help select alternate artifacts such as mesh node versus mesh cluster packages.
+- `mode` and `package` help select alternate artifacts such as mesh viewer versus mesh node packages.
 
 Security note: package payloads are validated and staged under a private directory before `dpkg`/`apt-get` run with constant argv — no request-derived value reaches the privileged command line, and no password traverses the API.
 
@@ -192,7 +192,7 @@ Core supervises external plugins as subprocesses and communicates over JSON-RPC 
 - `m3tal.collect`
 - `m3tal.action`
 
-`m3tal.shutdown` is not currently implemented by the Core host. Core stops plugins by closing stdin, sending `SIGINT`, and then terminating the process if needed.
+m3tal.shutdown` is not currently implemented by the Core host. Core stops plugins by closing stdin, sending `SIGINT`, and then terminating the process if needed.
 
 Core injects these environment variables into plugin processes:
 
