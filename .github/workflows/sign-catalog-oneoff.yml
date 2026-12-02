@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       catalog_b64:
-        description: Base64 of the exact catalog.json bytes to sign
+        description: Base64 of the exact catalog.json bytes (raw or gzip -n compressed)
         required: true
         type: string
       catalog_sha256:
-        description: Expected SHA-256 of those exact bytes
+        description: Expected SHA-256 of the decoded catalog.json bytes
         required: true
         type: string
       key_fingerprint:
@@ -35,8 +35,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p signed
-          printf '%s' "$CATALOG_B64" | base64 --decode > signed/catalog.json
+          printf '%s' "$CATALOG_B64" | tr -d '[:space:]' | base64 --decode > payload.bin
+          if gzip -t payload.bin 2>/dev/null; then
+            gzip -dc payload.bin > signed/catalog.json
+            echo "decoded gzip-compressed input"
+          else
+            cp payload.bin signed/catalog.json
+            echo "decoded raw input"
+          fi
+          rm -f payload.bin
           actual=$(sha256sum signed/catalog.json | awk '{print $1}')
+          echo "decoded bytes: $(wc -c < signed/catalog.json)"
           if [ "$actual" != "$EXPECTED_SHA256" ]; then
             echo "::error::catalog bytes hash to $actual, expected $EXPECTED_SHA256"
             exit 1
