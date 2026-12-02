@@ -27,6 +27,9 @@ jobs:
   sign-catalog:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      # One-off: pinned to the catalog this workflow was created to sign.
+      PINNED_CATALOG_SHA256: 419348fdb7e175eebf06fcd1e9829858e5b226f102a8c9cd2dd7bdd2a3b49ba1
     steps:
       - name: Materialize and verify the catalog bytes
         env:
@@ -44,6 +47,10 @@ jobs:
             echo "decoded raw input"
           fi
           rm -f payload.bin
+          if [ "$EXPECTED_SHA256" != "$PINNED_CATALOG_SHA256" ]; then
+            echo "::error::this one-off workflow is pinned to $PINNED_CATALOG_SHA256"
+            exit 1
+          fi
           actual=$(sha256sum signed/catalog.json | awk '{print $1}')
           echo "decoded bytes: $(wc -c < signed/catalog.json)"
           if [ "$actual" != "$EXPECTED_SHA256" ]; then
