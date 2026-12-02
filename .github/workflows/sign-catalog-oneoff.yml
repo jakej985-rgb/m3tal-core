@@ -89,6 +89,7 @@ jobs:
       - name: Verify signature over the exact bytes
         env:
           KEY_FINGERPRINT: ${{ inputs.key_fingerprint }}
+          EXPECTED_SHA256: ${{ inputs.catalog_sha256 }}
         run: |
           set -euo pipefail
           gpg --batch --verify signed/catalog.json.sig signed/catalog.json
@@ -96,7 +97,7 @@ jobs:
           grep -Fq "[GNUPG:] VALIDSIG $KEY_FINGERPRINT" <<< "$status"
           echo "signature report: $(grep -F 'VALIDSIG' <<< "$status")"
           sha256sum signed/catalog.json signed/catalog.json.sig | tee signed/SHA256SUMS
-          test "$(sha256sum signed/catalog.json | awk '{print $1}')" = "${{ inputs.catalog_sha256 }}"
+          test "$(sha256sum signed/catalog.json | awk '{print $1}')" = "$EXPECTED_SHA256"
           {
             echo "### Catalog signature"
             echo '```'
@@ -109,7 +110,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish signature artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: catalog-signed
           path: signed/
