@@ -1,0 +1,108 @@
+name: One-off Catalog Signing
+
+# Manual, sign-only workflow: it signs the exact catalog.json bytes supplied
+# as input and publishes the detached signature as a build artifact. It never
+# edits the catalog, commits to another repository, or deploys anything.
+on:
+  workflow_dispatch:
+    inputs:
+      catalog_b64:
+        description: Base64 of the exact catalog.json bytes to sign
+        required: true
+        type: string
+      catalog_sha256:
+        description: Expected SHA-256 of those exact bytes
+        required: true
+        type: string
+      key_fingerprint:
+        description: Signing key fingerprint that must produce the signature
+        required: true
+        default: B95A45C647577DEBCC877C49AF6190B0C01346DD
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  sign-catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Materialize and verify the catalog bytes
+        env:
+          CATALOG_B64: ${{ inputs.catalog_b64 }}
+          EXPECTED_SHA256: ${{ inputs.catalog_sha256 }}
+        run: |
+          set -euo pipefail
+          mkdir -p signed
+          printf '%s' "$CATALOG_B64" | base64 --decode > signed/catalog.json
+          actual=$(sha256sum signed/catalog.json | awk '{print $1}')
+          if [ "$actual" != "$EXPECTED_SHA256" ]; then
+            echo "::error::catalog bytes hash to $actual, expected $EXPECTED_SHA256"
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json
+          with open("signed/catalog.json", encoding="utf-8") as fh:
+              catalog = json.load(fh)
+          mesh = next(item for item in catalog if item.get("name") == "mesh")
+          node = next(mode for mode in mesh["modes"] if mode.get("id") == "node")
+          assert node["package_name"] == "m3tal-plugin-mesh-node", node
+          print("catalog JSON valid; Mesh node mode targets", node["package_name"])
+          PY
+
+      - name: Import catalog signing key
+        uses: crazy-max/ghaction-import-gpg@01dd5d3ca463c7f10f7f4f7b4f177225ac661ee4 # v6.1.0
+        with:
+          gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
+          passphrase: ${{ secrets.GPG_PASSPHRASE }}
+          fingerprint: ${{ inputs.key_fingerprint }}
+
+      - name: Sign catalog.json
+        env:
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          KEY_FINGERPRINT: ${{ inputs.key_fingerprint }}
+        run: |
+          set -euo pipefail
+          fingerprint=$(gpg --batch --list-secret-keys --with-colons \
+            | awk -F: '$1 == "fpr" {print $10; exit}')
+          if [ "$fingerprint" != "$KEY_FINGERPRINT" ]; then
+            echo "::error::imported signing key $fingerprint is not $KEY_FINGERPRINT"
+            exit 1
+          fi
+          gpg --batch --yes --no-tty --pinentry-mode loopback \
+            --passphrase "$GPG_PASSPHRASE" \
+            --local-user "$fingerprint" \
+            --armor --detach-sign \
+            --output signed/catalog.json.sig signed/catalog.json
+          gpg --batch --armor --export "$fingerprint" > signed/catalog-signing-key.asc
+
+      - name: Verify signature over the exact bytes
+        env:
+          KEY_FINGERPRINT: ${{ inputs.key_fingerprint }}
+        run: |
+          set -euo pipefail
+          gpg --batch --verify signed/catalog.json.sig signed/catalog.json
+          status=$(gpg --batch --status-fd=1 --verify signed/catalog.json.sig signed/catalog.json 2>/dev/null)
+          grep -Fq "[GNUPG:] VALIDSIG $KEY_FINGERPRINT" <<< "$status"
+          echo "signature report: $(grep -F 'VALIDSIG' <<< "$status")"
+          sha256sum signed/catalog.json signed/catalog.json.sig | tee signed/SHA256SUMS
+          test "$(sha256sum signed/catalog.json | awk '{print $1}')" = "${{ inputs.catalog_sha256 }}"
+          {
+            echo "### Catalog signature"
+            echo '```'
+            cat signed/SHA256SUMS
+            echo '```'
+            echo "signing_key=$KEY_FINGERPRINT"
+            echo '```'
+            echo "sig_b64=$(base64 -w0 signed/catalog.json.sig)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish signature artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalog-signed
+          path: signed/
+          if-no-files-found: error
+          retention-days: 1
