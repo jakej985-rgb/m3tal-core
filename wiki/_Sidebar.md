@@ -1,7 +1,13 @@
-### Navigation
+### User Manual
+
+- [User Manual](User-Manual)
+- [Getting Started](Getting-Started)
+
+---
+
+### Administration & Reference
 
 - [Home](Home)
-- [Getting Started](Getting-Started)
 - [API & Environment](API-and-Environment)
 - [Operations & Plugins](Operations-and-Plugins)
 - [Security](Security)
