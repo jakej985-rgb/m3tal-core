@@ -29,6 +29,35 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 - Plugin manifests may set `spec.autostart: false` to opt out of automatic startup (global `M3TAL_PLUGINS_AUTOSTART=0` also disables it).
 - Plugin manifest `spec.command` and UI wildcard paths are validated before filesystem/exec use.
 
+## [0.25.4] - 2026-12-02
+
+### Overview & Release Highlights
+Release v0.25.4 delivers updates across 6 commits, providing system orchestration primitives, Debian distribution, and ecosystem automation.
+
+### 🛠️ Developer Toolchains & CI/CD
+- **ci: pin one-off catalog signing workflow to current catalog [skip ci]** (`37c6274b`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **ci(sign): pin artifact action and pass expected hash via env [skip ci]** (`066c509f`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **ci(sign): accept whitespace and gzip catalog payloads [skip ci]** (`c49449a5`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **ci(sign): add one-off catalog signing workflow [skip ci]** (`ef7ec611`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+
+### 📚 Documentation & Specifications
+- **Merge pull request #151 from jakej985-rgb/docs/wiki-user-manual** (`02891c44`):
+  - *What Changed*: docs(wiki): add User Manual section
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **docs(wiki): add User Manual section** (`93d3b9bc`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+
+---
+
 ## [0.25.3] - 2026-11-29
 
 ### Overview & Release Highlights
