@@ -21,9 +21,13 @@ sudo apt update && sudo apt install -y m3tal
 
 Open `http://localhost:5050/gui/` after installation (`m3tal-api.service` starts automatically).
 
-## Wiki Guides
+## User Manual
 
-- [Getting Started](Getting-Started) — Installation, `/etc/m3tal/.env`, systemd service, and GUI overview
+- [User Manual](User-Manual) — Complete Web GUI walkthrough (Dashboard, System Monitor, Plugins & Catalog, Settings, Upgrades, and Troubleshooting)
+- [Getting Started](Getting-Started) — Installation, `/etc/m3tal/.env`, systemd service, and API smoke test
+
+## Operator & Developer Guides
+
 - [API & Environment](API-and-Environment) — `/api/v2` endpoints, authentication, and environment variables
 - [Operations & Plugins](Operations-and-Plugins) — Service management, plugin discovery, lifecycle states, and backups
 - [Security](Security) — Auth tokens, scoped API keys, plugin trust boundary, TLS, and WebSocket origins
