@@ -47,15 +47,6 @@ DEFAULT_CATALOG = [
         "apt_command": "sudo apt install -y m3tal-plugin-mesh",
         "modes": [
             {
-                "id": "cluster",
-                "label": "Cluster",
-                "sublabel": "Full Peer",
-                "description": "Full peer (Send + Receive). Broadcasts local machine metrics AND renders the multi-node fleet dashboard. Recommended for primary workstations.",
-                "package_name": "m3tal-plugin-mesh-cluster",
-                "apt_command": "sudo apt install -y m3tal-plugin-mesh-cluster",
-                "process_name": "m3tal-mesh",
-            },
-            {
                 "id": "mesh",
                 "label": "Mesh",
                 "sublabel": "Viewer",

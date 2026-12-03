@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -193,8 +194,9 @@ func TestGetPluginCatalog(t *testing.T) {
 		t.Fatalf("expected catalog items, got 0")
 	}
 
-	// Verify docker-monitor is present
+	// Verify docker-monitor and the mesh catalog entry are present.
 	foundDocker := false
+	foundMesh := false
 	for _, item := range resp.Data {
 		if item.Name == "docker-monitor" {
 			foundDocker = true
@@ -205,13 +207,67 @@ func TestGetPluginCatalog(t *testing.T) {
 			// this catalog-shape test does not assert a machine-specific version.
 		}
 		if item.Name == "mesh" {
-			if len(item.Modes) != 3 {
-				t.Errorf("expected 3 modes for mesh, got %d", len(item.Modes))
+			foundMesh = true
+			if item.PackageName != "m3tal-plugin-mesh" {
+				t.Errorf("expected mesh package m3tal-plugin-mesh, got %s", item.PackageName)
+			}
+			wantModes := map[string]string{
+				"mesh": "m3tal-plugin-mesh",
+				"node": "m3tal-plugin-mesh-node",
+			}
+			if len(item.Modes) != len(wantModes) {
+				t.Errorf("expected %d modes for mesh, got %d", len(wantModes), len(item.Modes))
+			}
+			for _, mode := range item.Modes {
+				wantPkg, ok := wantModes[mode.ID]
+				if !ok {
+					t.Errorf("unexpected mesh mode %q", mode.ID)
+					continue
+				}
+				if mode.PackageName != wantPkg {
+					t.Errorf("expected package %s for mesh mode %s, got %s", wantPkg, mode.ID, mode.PackageName)
+				}
 			}
 		}
 	}
 	if !foundDocker {
 		t.Errorf("expected docker-monitor in catalog")
+	}
+	if !foundMesh {
+		t.Errorf("expected mesh in catalog")
+	}
+	if meta, ok := pluginMetadataMap["mesh"]; !ok || meta.PackageName != "m3tal-plugin-mesh" {
+		t.Errorf("expected metadata alias mesh to resolve to m3tal-plugin-mesh, got %+v (found=%v)", meta, ok)
+	}
+}
+
+// TestCatalogSourcesExcludeRetiredMeshClusterMode guards all three independent
+// catalog owners: the generator, the embedded default catalog, and the GUI
+// fallback. A retired mode reappearing in any one of them would otherwise
+// escape tests that only exercise the API's default catalog.
+func TestCatalogSourcesExcludeRetiredMeshClusterMode(t *testing.T) {
+	sources := map[string]string{
+		"catalog generator":        "../scripts/generate_catalog.py",
+		"embedded default catalog": "plugins.go",
+		"plugin UI fallback":       "../gui/src/pages/Plugins.jsx",
+	}
+	forbidden := []string{
+		"m3tal-plugin-mesh-cluster",
+		"mesh-cluster",
+		`"cluster"`,
+		`'cluster'`,
+	}
+
+	for label, path := range sources {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("read %s (%s): %v", label, path, err)
+		}
+		for _, token := range forbidden {
+			if strings.Contains(string(data), token) {
+				t.Errorf("%s (%s) still references retired mesh cluster token %q", label, path, token)
+			}
+		}
 	}
 }
 

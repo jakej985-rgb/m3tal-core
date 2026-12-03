@@ -78,15 +78,6 @@ const FALLBACK_PLANNED_PLUGINS = [
     apt_command: 'sudo apt install -y m3tal-plugin-mesh',
     modes: [
       {
-        id: 'cluster',
-        label: 'Cluster',
-        subLabel: 'Full Peer',
-        description: 'Full peer (Send + Receive). Broadcasts local machine metrics AND renders the multi-node fleet dashboard. Recommended for primary workstations.',
-        package_name: 'm3tal-plugin-mesh-cluster',
-        apt_command: 'sudo apt install -y m3tal-plugin-mesh-cluster',
-        process_name: 'm3tal-mesh',
-      },
-      {
         id: 'mesh',
         label: 'Mesh',
         subLabel: 'Viewer',
@@ -209,8 +200,8 @@ export default function Plugins() {
     if (selectedId) {
       return item.modes.find((m) => m.id === selectedId) || item.modes[0];
     }
-    // Default to 'cluster' if present, otherwise first mode
-    return item.modes.find((m) => m.id === 'cluster') || item.modes[0];
+    // Default to the viewer mode, otherwise first mode
+    return item.modes.find((m) => m.id === 'mesh') || item.modes[0];
   };
 
   // Modals state
@@ -327,7 +318,7 @@ export default function Plugins() {
     setInstallLoading(true);
     setInstallError(null);
 
-    const activeMode = getActiveMode(installTarget);
+    const activeMode = installTarget.installMode || getActiveMode(installTarget);
     const targetPkg = activeMode?.package_name || installTarget.package_name || installTarget.name;
 
     try {
@@ -758,11 +749,11 @@ export default function Plugins() {
                       </div>
                     )}
 
-                    {/* Mode Selector for Multi-Target Plugins (e.g. Mesh / Node / Cluster) */}
+                    {/* Mode Selector for Multi-Target Plugins (e.g. Mesh / Node) */}
                     {item.modes && item.modes.length > 0 && (
                       <div className="pt-2 space-y-2">
                         <div className="text-[11px] font-semibold text-slate-400">Target Role / Installation Mode:</div>
-                        <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#0d1117] border border-[#30363d] rounded-lg">
+                        <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#0d1117] border border-[#30363d] rounded-lg">
                           {item.modes.map((m) => {
                             const isSelected = activeMode?.id === m.id;
                             return (
@@ -880,6 +871,7 @@ export default function Plugins() {
                             name: activeMode?.id || item.name,
                             title: activeMode ? `${item.title || item.name} (${activeMode.label})` : (item.title || item.name),
                             deb_filename: activeMode?.deb_filename || item.deb_filename,
+                            installMode: activeMode,
                           })}
                           className="px-4 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition-all flex items-center gap-1.5"
                         >

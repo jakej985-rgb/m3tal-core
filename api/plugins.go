@@ -282,26 +282,17 @@ var defaultCatalogEntries = []CatalogPluginDTO{
 	},
 	{
 		Name:         "mesh",
-		Title:        "Cluster & Mesh Federation",
+		Title:        "Mesh Fleet",
 		ProcessName:  "m3tal-mesh",
-		PackageName:  "m3tal-plugin-mesh-cluster",
+		PackageName:  "m3tal-plugin-mesh",
 		Category:     "Networking & Fleet",
 		Description:  "Local network discovery, multi-node clustering, and telemetry federation across M3TAL workstations, servers, and NAS nodes.",
 		Capabilities: []plugins.Capability{"collector", "actions", "ui_view"},
 		Version:      "",
 		Status:       "planned",
 		HasDeb:       false,
-		AptCommand:   "sudo apt install -y m3tal-plugin-mesh-cluster",
+		AptCommand:   "sudo apt install -y m3tal-plugin-mesh",
 		Modes: []CatalogModeDTO{
-			{
-				ID:          "cluster",
-				Label:       "Cluster",
-				SubLabel:    "Full Peer",
-				Description: "Full peer (Send + Receive). Broadcasts local machine metrics AND renders the multi-node fleet dashboard. Recommended for primary workstations.",
-				PackageName: "m3tal-plugin-mesh-cluster",
-				AptCommand:  "sudo apt install -y m3tal-plugin-mesh-cluster",
-				ProcessName: "m3tal-mesh",
-			},
 			{
 				ID:          "mesh",
 				Label:       "Mesh",
@@ -420,10 +411,9 @@ var pluginMetadataMap = map[string]pluginMeta{
 	"m3tal-docker":       {ProcessName: "m3tal-docker", PackageName: "m3tal-plugin-docker-monitor", FolderName: "m3tal-docker"},
 	"compose":            {ProcessName: "m3tal-compose", PackageName: "m3tal-plugin-compose", FolderName: "m3tal-compose"},
 	"m3tal-compose":      {ProcessName: "m3tal-compose", PackageName: "m3tal-plugin-compose", FolderName: "m3tal-compose"},
-	"mesh":               {ProcessName: "m3tal-mesh", PackageName: "m3tal-plugin-mesh-cluster", FolderName: "m3tal-mesh"},
+	"mesh":               {ProcessName: "m3tal-mesh", PackageName: "m3tal-plugin-mesh", FolderName: "m3tal-mesh"},
 	"m3tal-mesh":         {ProcessName: "m3tal-mesh", PackageName: "m3tal-plugin-mesh", FolderName: "m3tal-mesh"},
 	"m3tal-mesh-node":    {ProcessName: "m3tal-mesh-node", PackageName: "m3tal-plugin-mesh-node", FolderName: "m3tal-mesh-node"},
-	"m3tal-mesh-cluster": {ProcessName: "m3tal-mesh", PackageName: "m3tal-plugin-mesh-cluster", FolderName: "m3tal-mesh"},
 	"stack-orchestrator": {ProcessName: "m3tal-stacks", PackageName: "m3tal-plugin-stacks", FolderName: "m3tal-stacks"},
 	"stacks":             {ProcessName: "m3tal-stacks", PackageName: "m3tal-plugin-stacks", FolderName: "m3tal-stacks"},
 	"m3tal-stacks":       {ProcessName: "m3tal-stacks", PackageName: "m3tal-plugin-stacks", FolderName: "m3tal-stacks"},
@@ -932,7 +922,7 @@ func (h *PluginHandlers) InstallPlugin(w http.ResponseWriter, r *http.Request) {
 
 	var req struct {
 		Method  string `json:"method"`  // "system" (default, root service) or "user"; "sudo" accepted as alias
-		Mode    string `json:"mode"`    // optional mode e.g. "cluster", "node", "mesh"
+		Mode    string `json:"mode"`    // optional mode e.g. "mesh", "node"
 		Package string `json:"package"` // optional explicit package name
 	}
 	if r.Body != nil {
