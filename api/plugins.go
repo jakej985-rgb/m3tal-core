@@ -225,6 +225,7 @@ type CatalogModeDTO struct {
 	SubLabel    string `json:"sub_label,omitempty"`
 	Description string `json:"description"`
 	PackageName string `json:"package_name"`
+	Version     string `json:"version,omitempty"`
 	DebFilename string `json:"deb_filename,omitempty"`
 	AptCommand  string `json:"apt_command"`
 	ProcessName string `json:"process_name,omitempty"`
@@ -282,26 +283,17 @@ var defaultCatalogEntries = []CatalogPluginDTO{
 	},
 	{
 		Name:         "mesh",
-		Title:        "Cluster & Mesh Federation",
+		Title:        "Mesh Fleet",
 		ProcessName:  "m3tal-mesh",
-		PackageName:  "m3tal-plugin-mesh-cluster",
+		PackageName:  "m3tal-plugin-mesh",
 		Category:     "Networking & Fleet",
 		Description:  "Local network discovery, multi-node clustering, and telemetry federation across M3TAL workstations, servers, and NAS nodes.",
 		Capabilities: []plugins.Capability{"collector", "actions", "ui_view"},
 		Version:      "",
 		Status:       "planned",
 		HasDeb:       false,
-		AptCommand:   "sudo apt install -y m3tal-plugin-mesh-cluster",
+		AptCommand:   "sudo apt install -y m3tal-plugin-mesh",
 		Modes: []CatalogModeDTO{
-			{
-				ID:          "cluster",
-				Label:       "Cluster",
-				SubLabel:    "Full Peer",
-				Description: "Full peer (Send + Receive). Broadcasts local machine metrics AND renders the multi-node fleet dashboard. Recommended for primary workstations.",
-				PackageName: "m3tal-plugin-mesh-cluster",
-				AptCommand:  "sudo apt install -y m3tal-plugin-mesh-cluster",
-				ProcessName: "m3tal-mesh",
-			},
 			{
 				ID:          "mesh",
 				Label:       "Mesh",
@@ -420,10 +412,9 @@ var pluginMetadataMap = map[string]pluginMeta{
 	"m3tal-docker":       {ProcessName: "m3tal-docker", PackageName: "m3tal-plugin-docker-monitor", FolderName: "m3tal-docker"},
 	"compose":            {ProcessName: "m3tal-compose", PackageName: "m3tal-plugin-compose", FolderName: "m3tal-compose"},
 	"m3tal-compose":      {ProcessName: "m3tal-compose", PackageName: "m3tal-plugin-compose", FolderName: "m3tal-compose"},
-	"mesh":               {ProcessName: "m3tal-mesh", PackageName: "m3tal-plugin-mesh-cluster", FolderName: "m3tal-mesh"},
+	"mesh":               {ProcessName: "m3tal-mesh", PackageName: "m3tal-plugin-mesh", FolderName: "m3tal-mesh"},
 	"m3tal-mesh":         {ProcessName: "m3tal-mesh", PackageName: "m3tal-plugin-mesh", FolderName: "m3tal-mesh"},
 	"m3tal-mesh-node":    {ProcessName: "m3tal-mesh-node", PackageName: "m3tal-plugin-mesh-node", FolderName: "m3tal-mesh-node"},
-	"m3tal-mesh-cluster": {ProcessName: "m3tal-mesh", PackageName: "m3tal-plugin-mesh-cluster", FolderName: "m3tal-mesh"},
 	"stack-orchestrator": {ProcessName: "m3tal-stacks", PackageName: "m3tal-plugin-stacks", FolderName: "m3tal-stacks"},
 	"stacks":             {ProcessName: "m3tal-stacks", PackageName: "m3tal-plugin-stacks", FolderName: "m3tal-stacks"},
 	"m3tal-stacks":       {ProcessName: "m3tal-stacks", PackageName: "m3tal-plugin-stacks", FolderName: "m3tal-stacks"},
@@ -498,6 +489,83 @@ func findPluginDeb(name string) (string, string) {
 				}
 			}
 		}
+	}
+	return "", ""
+}
+
+// versionFromDebFilename extracts the version segment from a package name
+// such as "m3tal-plugin-mesh-node_0.5.2_amd64.deb".
+func versionFromDebFilename(name string) string {
+	base := strings.TrimSuffix(filepath.Base(name), ".deb")
+	parts := strings.Split(base, "_")
+	if len(parts) < 2 {
+		return ""
+	}
+	return parts[1]
+}
+
+// pluginNameFromPackage returns the plugin identity encoded in a Debian
+// package name by removing the m3tal packaging prefixes.
+func pluginNameFromPackage(pkg string) string {
+	name := strings.TrimPrefix(pkg, "m3tal-plugin-")
+	name = strings.TrimPrefix(name, "m3tal-")
+	return name
+}
+
+// catalogPluginNameForPackage maps a Debian package to the canonical plugin
+// identity from the core catalog. The package suffix is not always the
+// manifest name: ai-engine ships as m3tal-plugin-ai, and mesh-node is a mode
+// of the Mesh item.
+func catalogPluginNameForPackage(pkg string) string {
+	for _, entry := range defaultCatalogEntries {
+		if entry.PackageName == pkg {
+			return entry.Name
+		}
+		for _, mode := range entry.Modes {
+			if mode.PackageName != pkg {
+				continue
+			}
+			if process := strings.TrimPrefix(mode.ProcessName, "m3tal-"); process != "" && process != mode.ProcessName {
+				return process
+			}
+			if name := pluginNameFromPackage(pkg); name != "" {
+				return name
+			}
+		}
+	}
+	return ""
+}
+
+// installNameFromDebFilename derives the installed plugin identity from the
+// .deb that will actually be staged. This keeps mode-only installs aligned
+// with the resolved package instead of the parent catalog item.
+func installNameFromDebFilename(filename string) string {
+	pkg := strings.TrimSuffix(filepath.Base(filename), ".deb")
+	if i := strings.IndexByte(pkg, '_'); i > 0 {
+		pkg = pkg[:i]
+	}
+	if pkg == "" {
+		return ""
+	}
+	if canonical := catalogPluginNameForPackage(pkg); canonical != "" {
+		return canonical
+	}
+	return pluginNameFromPackage(pkg)
+}
+
+// resolveModeDebMetadata selects a mode's package archive and version. A
+// locally built .deb is preferred because InstallPlugin installs that file;
+// the APT candidate is the fallback when no local package exists. This keeps
+// the install modal's archive and version aligned with what installs.
+func resolveModeDebMetadata(packageName, aptVersion string) (string, string) {
+	if packageName == "" {
+		return "", ""
+	}
+	if debPath, debName := findPluginDeb(packageName); debPath != "" {
+		return debName, versionFromDebFilename(debName)
+	}
+	if aptVersion != "" {
+		return fmt.Sprintf("%s_%s_amd64.deb", packageName, aptVersion), aptVersion
 	}
 	return "", ""
 }
@@ -716,10 +784,29 @@ func (h *PluginHandlers) buildPluginCatalog(ctx context.Context) []CatalogPlugin
 			}
 		}
 
-		// Update modes with live APT candidate versions
+		// Modes can share backing storage with defaultCatalogEntries. Copy them
+		// before enriching so a local .deb or APT version cannot leak into the
+		// package-level catalog and persist across later builds.
+		if len(entry.Modes) > 0 {
+			modes := make([]CatalogModeDTO, len(entry.Modes))
+			copy(modes, entry.Modes)
+			entry.Modes = modes
+		}
+
+		// Fill each mode's own archive and version from a local .deb or APT, so
+		// the modal does not show the parent catalog item's version beside the
+		// mode's package.
 		for mi, m := range entry.Modes {
-			if mCand, found := aptCandidates[m.PackageName]; found && mCand.CandidateVersion != "" {
-				entry.Modes[mi].DebFilename = fmt.Sprintf("%s_%s_amd64.deb", m.PackageName, mCand.CandidateVersion)
+			aptVersion := ""
+			if mCand, found := aptCandidates[m.PackageName]; found {
+				aptVersion = mCand.CandidateVersion
+			}
+			debName, version := resolveModeDebMetadata(m.PackageName, aptVersion)
+			if debName != "" {
+				entry.Modes[mi].DebFilename = debName
+			}
+			if version != "" {
+				entry.Modes[mi].Version = version
 			}
 		}
 
@@ -863,9 +950,35 @@ func (h *PluginHandlers) DownloadPluginDeb(w http.ResponseWriter, r *http.Reques
 	}
 
 	debPath, debName := findPluginDeb(name)
-	if debPath == "" {
-		sendError(w, http.StatusNotFound, "DEB_NOT_FOUND", "Debian package not found for "+name, nil)
-		return
+	if debPath != "" {
+		validated, err := validatePluginDebPath(debPath)
+		if err != nil {
+			sendError(w, http.StatusForbidden, "UNTRUSTED_PACKAGE", err.Error(), nil)
+			return
+		}
+		debPath = validated
+	} else {
+		ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
+		defer cancel()
+		packageName, err := resolveAptInstallPackage(ctx, name, "", "")
+		if err != nil {
+			sendError(w, http.StatusNotFound, "DEB_NOT_FOUND",
+				"Debian package not found locally or in APT for "+name, nil)
+			return
+		}
+		dir, err := os.MkdirTemp("", "m3tal-plugin-download-")
+		if err != nil {
+			sendError(w, http.StatusInternalServerError, "TEMP_FAILED", err.Error(), nil)
+			return
+		}
+		defer os.RemoveAll(dir)
+		downloadedPath, downloadedName, err := downloadAptPluginDeb(ctx, dir, packageName)
+		if err != nil {
+			sendError(w, http.StatusBadGateway, "DEB_DOWNLOAD_FAILED",
+				"Could not download "+packageName+" from APT: "+err.Error(), nil)
+			return
+		}
+		debPath, debName = downloadedPath, downloadedName
 	}
 
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", debName))
@@ -874,9 +987,18 @@ func (h *PluginHandlers) DownloadPluginDeb(w http.ResponseWriter, r *http.Reques
 }
 
 // pluginStageDir is the private staging directory for package payloads
-// before they reach dpkg/dpkg-deb. Exec call sites use the literal paths
-// below so package-manager argv contains no request-derived values.
+// before they reach dpkg/dpkg-deb. Exec call sites build their paths from
+// this fixed root, never from request data, so package-manager argv stays
+// constant.
 const pluginStageDir = "/tmp/m3tal-plugin-install"
+
+// pluginStageRoot and pluginInstallEUID are variables so tests can exercise
+// the root-gated system install without root and without the shared /tmp
+// staging path. Production always uses the values above.
+var (
+	pluginStageRoot   = pluginStageDir
+	pluginInstallEUID = os.Geteuid
+)
 
 // pluginInstallMu serializes the whole stage → dpkg → cleanup sequence so
 // concurrent installs cannot overwrite or delete each other's staged payload.
@@ -887,19 +1009,19 @@ var pluginInstallMu sync.Mutex
 // with wrong ownership or permissions is rejected rather than reused, which
 // prevents symlink/planting attacks in the shared temp dir.
 func ensurePluginStageDir() error {
-	if err := os.MkdirAll(pluginStageDir, 0700); err != nil {
+	if err := os.MkdirAll(pluginStageRoot, 0700); err != nil {
 		return err
 	}
 	// Lstat: a pre-planted symlink (e.g. to /root) must be rejected, not followed.
-	info, err := os.Lstat(pluginStageDir)
+	info, err := os.Lstat(pluginStageRoot)
 	if err != nil {
 		return err
 	}
 	if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() || info.Mode().Perm()&0077 != 0 {
-		return fmt.Errorf("plugin staging dir %s has unsafe permissions", pluginStageDir)
+		return fmt.Errorf("plugin staging dir %s has unsafe permissions", pluginStageRoot)
 	}
 	if st, ok := info.Sys().(*syscall.Stat_t); !ok || int(st.Uid) != os.Geteuid() {
-		return fmt.Errorf("plugin staging dir %s is not owned by the service user", pluginStageDir)
+		return fmt.Errorf("plugin staging dir %s is not owned by the service user", pluginStageRoot)
 	}
 	return nil
 }
@@ -912,13 +1034,167 @@ func stagePluginDeb(debPath string) error {
 		return err
 	}
 	defer src.Close()
-	dst, err := os.OpenFile(pluginStageDir+"/install.deb", os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
+	dst, err := os.OpenFile(filepath.Join(pluginStageRoot, "install.deb"), os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
 	if err != nil {
 		return err
 	}
 	defer dst.Close()
 	_, err = io.Copy(dst, src)
 	return err
+}
+
+// aptInstallPackageCandidates lists package names to try for an APT download
+// when no local .deb is staged. The catalog normally sends the exact mode
+// package; these fallbacks keep direct API callers working.
+func aptInstallPackageCandidates(name, mode, requested string) []string {
+	candidates := make([]string, 0, 8)
+	add := func(candidate string) {
+		if candidate == "" {
+			return
+		}
+		if _, err := sanitizePluginName(candidate); err != nil {
+			return
+		}
+		for _, existing := range candidates {
+			if existing == candidate {
+				return
+			}
+		}
+		candidates = append(candidates, candidate)
+	}
+
+	add(requested)
+	if requested != "" {
+		// An explicit package is authoritative; never let a caller fall back to
+		// the route name or a mode target and install a different plugin.
+		return candidates
+	}
+	clean := strings.TrimPrefix(strings.TrimPrefix(name, "m3tal-plugin-"), "m3tal-")
+	if mode != "" && mode != clean {
+		add("m3tal-plugin-" + clean + "-" + mode)
+	}
+	for _, key := range []string{name, strings.TrimPrefix(name, "m3tal-")} {
+		if meta, ok := pluginMetadataMap[key]; ok {
+			add(meta.PackageName)
+		}
+	}
+	add("m3tal-plugin-" + clean)
+	if mode != "" && mode != clean {
+		add("m3tal-plugin-" + mode)
+	}
+	return candidates
+}
+
+// resolveAptInstallPackage returns the first candidate the configured APT
+// sources can provide.
+func resolveAptInstallPackage(ctx context.Context, name, mode, requested string) (string, error) {
+	candidates := aptInstallPackageCandidates(name, mode, requested)
+	if len(candidates) == 0 {
+		return "", fmt.Errorf("no candidate package names for %s", name)
+	}
+	found, err := QueryAptCandidates(ctx, candidates, false)
+	if err != nil {
+		return "", err
+	}
+	for _, candidate := range candidates {
+		if cand, ok := found[candidate]; ok && cand.CandidateVersion != "" {
+			return candidate, nil
+		}
+	}
+	return "", fmt.Errorf("no APT candidate for %s", strings.Join(candidates, ", "))
+}
+
+// downloadAptPluginDeb downloads an APT package with apt-get, which verifies
+// the repository metadata, into dir. It returns the downloaded file and name.
+func downloadAptPluginDeb(ctx context.Context, dir, packageName string) (string, string, error) {
+	if _, err := sanitizePluginName(packageName); err != nil {
+		return "", "", err
+	}
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return "", "", err
+	}
+	cmd := exec.CommandContext(ctx, "apt-get", "download", packageName)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "DEBIAN_FRONTEND=noninteractive", "LC_ALL=C")
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return "", "", fmt.Errorf("apt-get download %s: %w: %s", packageName, err, strings.TrimSpace(string(out)))
+	}
+	matches, err := filepath.Glob(filepath.Join(dir, packageName+"_*.deb"))
+	if err != nil || len(matches) == 0 {
+		return "", "", fmt.Errorf("apt-get download %s produced no .deb", packageName)
+	}
+	if len(matches) != 1 {
+		return "", "", fmt.Errorf("apt-get download %s produced %d .deb files", packageName, len(matches))
+	}
+	return matches[0], filepath.Base(matches[0]), nil
+}
+
+// resolveExtractedPluginDir finds the plugin payload directory inside an
+// extracted .deb. Packages install under a plugin directory name, which can
+// differ from the manifest identity: the mesh-node package ships
+// "m3tal-mesh-node" with a "mesh-node" alias symlink. The returned path is the
+// real directory, because copying the alias itself installs a relative
+// symlink that is broken inside the user plugin directory. A symlinked or
+// escaping payload path is rejected rather than followed outside the extract
+// root.
+func resolveExtractedPluginDir(extractDir, name string) (string, error) {
+	pluginsRoot := filepath.Join(extractDir, "usr", "lib", "m3tal", "plugins")
+	rootInfo, err := os.Lstat(pluginsRoot)
+	if err != nil {
+		return "", fmt.Errorf("plugin payload directory missing from package: %w", err)
+	}
+	if rootInfo.Mode()&os.ModeSymlink != 0 || !rootInfo.IsDir() {
+		return "", fmt.Errorf("plugin payload root %q is not a real directory", pluginsRoot)
+	}
+
+	clean := strings.TrimPrefix(name, "m3tal-")
+	candidates := make([]string, 0, 8)
+	addCandidate := func(candidate string) {
+		if candidate == "" {
+			return
+		}
+		for _, existing := range candidates {
+			if existing == candidate {
+				return
+			}
+		}
+		candidates = append(candidates, candidate)
+	}
+	addCandidate(name)
+	addCandidate(clean)
+	addCandidate("m3tal-" + clean)
+	// Some payload folders use the process name rather than the catalog name
+	// (docker-monitor installs from "m3tal-docker").
+	for _, key := range []string{name, clean} {
+		if meta, ok := pluginMetadataMap[key]; ok {
+			addCandidate(meta.FolderName)
+			addCandidate(meta.ProcessName)
+			addCandidate(strings.TrimPrefix(meta.PackageName, "m3tal-plugin-"))
+		}
+	}
+	for _, candidate := range candidates {
+		if candidate == "" {
+			continue
+		}
+		resolved, err := filepath.EvalSymlinks(filepath.Join(pluginsRoot, candidate))
+		if err != nil || !pathWithinDir(pluginsRoot, resolved) {
+			continue
+		}
+		if info, err := os.Stat(resolved); err == nil && info.IsDir() {
+			return resolved, nil
+		}
+	}
+	return "", fmt.Errorf("plugin payload directory %q not found in package", name)
+}
+
+// pathWithinDir reports whether child resolves inside parent.
+func pathWithinDir(parent, child string) bool {
+	rel, err := filepath.Rel(parent, child)
+	if err != nil {
+		return false
+	}
+	return rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 // InstallPlugin installs a plugin package via system dpkg (root service) or
@@ -932,7 +1208,7 @@ func (h *PluginHandlers) InstallPlugin(w http.ResponseWriter, r *http.Request) {
 
 	var req struct {
 		Method  string `json:"method"`  // "system" (default, root service) or "user"; "sudo" accepted as alias
-		Mode    string `json:"mode"`    // optional mode e.g. "cluster", "node", "mesh"
+		Mode    string `json:"mode"`    // optional mode e.g. "mesh", "node"
 		Package string `json:"package"` // optional explicit package name
 	}
 	if r.Body != nil {
@@ -957,17 +1233,27 @@ func (h *PluginHandlers) InstallPlugin(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	installName := name
+	if strings.HasPrefix(req.Package, "m3tal-plugin-") {
+		if target := strings.TrimPrefix(req.Package, "m3tal-plugin-"); target != "" {
+			installName = target
+		}
+	}
 	searchTargets := []string{name}
 	if req.Package != "" {
-		searchTargets = append([]string{req.Package}, searchTargets...)
-	}
-	if req.Mode != "" {
-		searchTargets = append([]string{
+		// An explicit package is authoritative: the route name or a mode
+		// target must not silently install a different package.
+		searchTargets = []string{req.Package}
+	} else if req.Mode != "" {
+		// Do not fall back to the parent item's local .deb: a Node install
+		// must resolve a Node package, and no local Node build should fall
+		// through to APT rather than installing the Mesh viewer.
+		searchTargets = []string{
 			req.Mode,
 			name + "-" + req.Mode,
 			"m3tal-" + name + "-" + req.Mode,
 			"m3tal-plugin-" + name + "-" + req.Mode,
-		}, searchTargets...)
+		}
 	}
 
 	var debPath, debName string
@@ -978,21 +1264,20 @@ func (h *PluginHandlers) InstallPlugin(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 	}
+	if debPath != "" {
+		// Re-verify containment before the path reaches the filesystem or
+		// package manager: the glob result must be a regular .deb inside a
+		// trusted package directory.
+		validated, err := validatePluginDebPath(debPath)
+		if err != nil {
+			sendError(w, http.StatusForbidden, "UNTRUSTED_PACKAGE", err.Error(), nil)
+			return
+		}
+		debPath = validated
+	}
 
-	if debPath == "" {
-		sendError(w, http.StatusNotFound, "DEB_NOT_FOUND", "Debian package not found for "+name, nil)
-		return
-	}
-	// Re-verify containment before the path reaches the filesystem or
-	// package manager: the glob result must be a regular .deb inside a
-	// trusted package directory.
-	debPath, err := validatePluginDebPath(debPath)
-	if err != nil {
-		sendError(w, http.StatusForbidden, "UNTRUSTED_PACKAGE", err.Error(), nil)
-		return
-	}
-	// Check privileges before staging or stopping the running plugin.
-	if req.Method == "system" && os.Geteuid() != 0 {
+	// Check privileges before staging or downloading.
+	if req.Method == "system" && pluginInstallEUID() != 0 {
 		sendError(w, http.StatusForbidden, "ROOT_REQUIRED",
 			"system installs require the API service to run as root; use method \"user\" for user-space installs", nil)
 		return
@@ -1003,7 +1288,34 @@ func (h *PluginHandlers) InstallPlugin(w http.ResponseWriter, r *http.Request) {
 		sendError(w, http.StatusInternalServerError, "STAGING_FAILED", err.Error(), nil)
 		return
 	}
-	defer os.RemoveAll(pluginStageDir)
+	defer os.RemoveAll(pluginStageRoot)
+
+	if debPath == "" {
+		// No locally built package: fetch the same package from the configured
+		// APT sources. apt-get verifies the repository metadata, and the
+		// download stays inside the private staging directory.
+		downloadCtx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
+		defer cancel()
+		packageName, err := resolveAptInstallPackage(downloadCtx, name, req.Mode, req.Package)
+		if err != nil {
+			sendError(w, http.StatusNotFound, "DEB_NOT_FOUND",
+				"Debian package not found locally or in APT for "+installName, nil)
+			return
+		}
+		aptDir := filepath.Join(pluginStageRoot, "apt")
+		_ = os.RemoveAll(aptDir)
+		downloadedPath, downloadedName, err := downloadAptPluginDeb(downloadCtx, aptDir, packageName)
+		if err != nil {
+			sendError(w, http.StatusBadGateway, "DEB_DOWNLOAD_FAILED",
+				"Could not download "+packageName+" from APT: "+err.Error(), nil)
+			return
+		}
+		debPath, debName = downloadedPath, downloadedName
+	}
+	if target := installNameFromDebFilename(debName); target != "" {
+		installName = target
+	}
+
 	if err := stagePluginDeb(debPath); err != nil {
 		sendError(w, http.StatusInternalServerError, "STAGING_FAILED", err.Error(), nil)
 		return
@@ -1011,10 +1323,10 @@ func (h *PluginHandlers) InstallPlugin(w http.ResponseWriter, r *http.Request) {
 
 	// Gracefully stop plugin subprocess if currently running before updating binary
 	var wasRunning bool
-	if existing := h.Manager.GetPlugin(name); existing != nil {
+	if existing := h.Manager.GetPlugin(installName); existing != nil {
 		wasRunning = (existing.State == plugins.StateRunning || existing.State == plugins.StateStarting)
 		if wasRunning {
-			_ = h.Manager.StopPlugin(name)
+			_ = h.Manager.StopPlugin(installName)
 			time.Sleep(100 * time.Millisecond)
 		}
 	}
@@ -1022,10 +1334,10 @@ func (h *PluginHandlers) InstallPlugin(w http.ResponseWriter, r *http.Request) {
 	if req.Method == "system" {
 		// System installs require the API service itself to run as root
 		// (the systemd unit does); root was verified before staging.
-		// dpkg/apt-get argv uses only literal paths: the validated payload
-		// was staged under a fixed private name, so no request-derived value
+		// dpkg/apt-get argv uses only fixed paths: the validated payload was
+		// staged under a fixed private name, so no request-derived value
 		// reaches the privileged command line.
-		cmd := exec.Command("dpkg", "-i", "/tmp/m3tal-plugin-install/install.deb")
+		cmd := exec.Command("dpkg", "-i", filepath.Join(pluginStageRoot, "install.deb"))
 
 		var stdoutBuf, stderrBuf bytes.Buffer
 		cmd.Stdout = &stdoutBuf
@@ -1061,27 +1373,28 @@ func (h *PluginHandlers) InstallPlugin(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		targetPluginDir := filepath.Join(home, ".config", "m3tal", "plugins", name)
+		targetPluginDir := filepath.Join(home, ".config", "m3tal", "plugins", installName)
 		_ = os.RemoveAll(targetPluginDir)
 		_ = os.MkdirAll(filepath.Dir(targetPluginDir), 0755)
 
 		// Extract the staged payload with constant argv.
-		extractDir := pluginStageDir + "/extract"
+		extractDir := filepath.Join(pluginStageRoot, "extract")
 		_ = os.RemoveAll(extractDir)
 		if err := os.MkdirAll(extractDir, 0700); err != nil {
 			sendError(w, http.StatusInternalServerError, "TEMP_FAILED", err.Error(), nil)
 			return
 		}
 
-		extractCmd := exec.Command("dpkg-deb", "-x", "/tmp/m3tal-plugin-install/install.deb", "/tmp/m3tal-plugin-install/extract")
+		extractCmd := exec.Command("dpkg-deb", "-x", filepath.Join(pluginStageRoot, "install.deb"), filepath.Join(pluginStageRoot, "extract"))
 		if out, err := extractCmd.CombinedOutput(); err != nil {
 			sendError(w, http.StatusInternalServerError, "EXTRACT_FAILED", string(out), nil)
 			return
 		}
 
-		sourceDir := filepath.Join(extractDir, "usr", "lib", "m3tal", "plugins", name)
-		if _, err := os.Stat(sourceDir); os.IsNotExist(err) {
-			sendError(w, http.StatusInternalServerError, "PAYLOAD_NOT_FOUND", "Extracted package does not contain plugin directory", nil)
+		sourceDir, err := resolveExtractedPluginDir(extractDir, installName)
+		if err != nil {
+			sendError(w, http.StatusInternalServerError, "PAYLOAD_NOT_FOUND",
+				"Extracted package does not contain plugin directory for "+installName, nil)
 			return
 		}
 
@@ -1109,11 +1422,11 @@ func (h *PluginHandlers) InstallPlugin(w http.ResponseWriter, r *http.Request) {
 	if wasRunning {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		_ = h.Manager.StartPlugin(ctx, name)
+		_ = h.Manager.StartPlugin(ctx, installName)
 	}
 
 	sendSuccess(w, http.StatusOK, map[string]any{
-		"name":      name,
+		"name":      installName,
 		"installed": true,
 		"package":   debName,
 		"method":    req.Method,

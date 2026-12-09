@@ -71,8 +71,7 @@ func validatePluginDebPath(path string) (string, error) {
 		if err != nil {
 			continue
 		}
-		if rel, err := filepath.Rel(absDir, abs); err == nil &&
-			rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		if pathWithinDir(absDir, abs) {
 			if info, err := os.Stat(abs); err == nil && !info.IsDir() {
 				return abs, nil
 			}
