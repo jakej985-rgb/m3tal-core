@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { api } from '../api';
+import { catalogEntryForPlugin, catalogTargetMatches, modeHasDeb, modeInstallTarget, modeUsesItemPackage } from '../lib/installTarget';
 import {
   IconPlugins,
   IconDownload,
@@ -78,18 +79,9 @@ const FALLBACK_PLANNED_PLUGINS = [
     apt_command: 'sudo apt install -y m3tal-plugin-mesh',
     modes: [
       {
-        id: 'cluster',
-        label: 'Cluster',
-        subLabel: 'Full Peer',
-        description: 'Full peer (Send + Receive). Broadcasts local machine metrics AND renders the multi-node fleet dashboard. Recommended for primary workstations.',
-        package_name: 'm3tal-plugin-mesh-cluster',
-        apt_command: 'sudo apt install -y m3tal-plugin-mesh-cluster',
-        process_name: 'm3tal-mesh',
-      },
-      {
         id: 'mesh',
         label: 'Mesh',
-        subLabel: 'Viewer',
+        sub_label: 'Viewer',
         description: 'Reader and dashboard UI. Scans LAN to view and monitor other connected M3TAL nodes from your desktop.',
         package_name: 'm3tal-plugin-mesh',
         apt_command: 'sudo apt install -y m3tal-plugin-mesh',
@@ -98,26 +90,14 @@ const FALLBACK_PLANNED_PLUGINS = [
       {
         id: 'node',
         label: 'Node',
-        subLabel: 'Sender',
+        sub_label: 'Sender',
         description: 'Headless sender daemon. Broadcasts CPU, GPU, and disk metrics without running a GUI. Ideal for servers and NAS.',
         package_name: 'm3tal-plugin-mesh-node',
+        version: '0.5.0',
         apt_command: 'sudo apt install -y m3tal-plugin-mesh-node',
         process_name: 'm3tal-mesh-node',
       },
     ],
-  },
-  {
-    name: 'mesh-node',
-    title: 'Mesh Node',
-    process_name: 'm3tal-mesh-node',
-    package_name: 'm3tal-plugin-mesh-node',
-    category: 'Networking & Fleet',
-    description: 'Headless telemetry broadcaster for servers, NAS devices, and secondary machines.',
-    capabilities: ['collector', 'actions', 'ui_view', 'settings'],
-    version: '0.5.0',
-    status: 'available',
-    has_deb: false,
-    apt_command: 'sudo apt install -y m3tal-plugin-mesh-node',
   },
   {
     name: 'samba-nfs',
@@ -209,8 +189,8 @@ export default function Plugins() {
     if (selectedId) {
       return item.modes.find((m) => m.id === selectedId) || item.modes[0];
     }
-    // Default to 'cluster' if present, otherwise first mode
-    return item.modes.find((m) => m.id === 'cluster') || item.modes[0];
+    // Default to the viewer mode, otherwise first mode
+    return item.modes.find((m) => m.id === 'mesh') || item.modes[0];
   };
 
   // Modals state
@@ -327,7 +307,7 @@ export default function Plugins() {
     setInstallLoading(true);
     setInstallError(null);
 
-    const activeMode = getActiveMode(installTarget);
+    const activeMode = installTarget.installMode || getActiveMode(installTarget);
     const targetPkg = activeMode?.package_name || installTarget.package_name || installTarget.name;
 
     try {
@@ -529,15 +509,17 @@ export default function Plugins() {
                   const caps = p.capabilities || p.Capabilities || manifest.spec?.capabilities || [];
                   const procName = meta.name ? (meta.name.startsWith('m3tal-') ? meta.name : `m3tal-${meta.name}`) : 'm3tal-plugin';
 
-                  // Match catalog entry for changelog and updates
-                  const catalogItem = catalog.find((c) => {
-                    const cName = c.name || '';
-                    const cleanC = cName.replace(/^m3tal-/, '');
-                    const cleanP = name.replace(/^m3tal-/, '');
-                    return cName === name || cleanC === cleanP;
-                  });
+                  // Match the catalog item and the mode that installed this
+                  // plugin. A mode can own a different package than its card
+                  // (the Mesh card's Node mode owns mesh-node), so match by
+                  // package, not by the card name.
+                  const catalogEntry = catalogEntryForPlugin(catalog, name);
+                  const catalogItem = catalogEntry?.item || null;
+                  const modeTarget = catalogItem ? modeInstallTarget(catalogItem, catalogEntry.mode) : null;
+                  const catalogVersion = modeTarget?.version || '';
+                  const modeDescription = catalogEntry?.mode?.description || catalogItem?.description || '';
 
-                  const semverComp = (catalogItem && catalogItem.version) ? compareSemVer(version, catalogItem.version) : null;
+                  const semverComp = catalogVersion ? compareSemVer(version, catalogVersion) : null;
                   const hasUpdate = semverComp && semverComp.cmp === -1;
                   const isDevAhead = semverComp && semverComp.cmp === 1;
                   const isUpToDate = semverComp && semverComp.cmp === 0;
@@ -552,7 +534,7 @@ export default function Plugins() {
                           {hasUpdate && (
                             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-950/80 text-amber-300 border border-amber-700/80 animate-pulse">
                               <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                              Update available: v{catalogItem.version} ({semverComp.type})
+                              Update available: v{catalogVersion} ({semverComp.type})
                             </span>
                           )}
                           {isUpToDate && (
@@ -587,16 +569,22 @@ export default function Plugins() {
                       <div className="flex items-center gap-2 flex-wrap">
                         {hasUpdate && (
                           <button
-                            onClick={() => openInstallModal({ ...catalogItem, isUpdate: true, installedVersion: version })}
+                            onClick={() => openInstallModal({ ...catalogItem, ...modeTarget, isUpdate: true, installedVersion: version })}
                             className="px-3 py-1.5 text-xs font-bold rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md transition-all flex items-center gap-1.5"
                           >
-                            <span>⚡ Update to v{catalogItem.version}</span>
+                            <span>⚡ Update to v{catalogVersion}</span>
                           </button>
                         )}
 
                         {catalogItem && (
                           <button
-                            onClick={() => setSelectedChangelog(catalogItem)}
+                            onClick={() => setSelectedChangelog({
+                              ...catalogItem,
+                              ...modeTarget,
+                              description: modeDescription,
+                              has_deb: modeHasDeb(catalogItem, catalogEntry.mode),
+                              apt_command: catalogEntry.mode?.apt_command || catalogItem.apt_command,
+                            })}
                             className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[#21262d] hover:bg-[#30363d] text-slate-300 border border-[#30363d] transition-colors flex items-center gap-1.5"
                           >
                             <IconDocument className="w-3.5 h-3.5 text-cyan-400" />
@@ -655,31 +643,27 @@ export default function Plugins() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {catalog.map((item) => {
               const activeMode = getActiveMode(item);
-              const cleanItemName = (item.name || '').replace(/^m3tal-/, '');
-              const cleanProcName = (item.process_name || item.processName || '').replace(/^m3tal-/, '');
+              const modeTarget = modeInstallTarget(item, activeMode);
+              const catalogVersion = modeTarget.version;
               const effectiveProcName = activeMode?.process_name || item.process_name || item.processName;
               const effectiveAptCommand = activeMode?.apt_command || item.apt_command;
 
               const matchingPlugin = plugins.find((p) => {
                 const pName = p.manifest?.metadata?.name || p.name || '';
-                const cleanP = pName.replace(/^m3tal-/, '');
-                return (
-                  pName === item.name ||
-                  cleanP === cleanItemName ||
-                  cleanP === cleanProcName ||
-                  (activeMode && (pName === activeMode.id || cleanP === activeMode.id))
-                );
+                return catalogTargetMatches(pName, item, activeMode);
               });
 
-              const isInstalled = item.status === 'installed' || Boolean(matchingPlugin);
+              // The backend's item.status refers to the item's own package, so
+              // it only counts for a mode that installs that same package.
+              const isInstalled = Boolean(matchingPlugin) ||
+                (item.status === 'installed' && modeUsesItemPackage(item, activeMode));
               const installedVersion = matchingPlugin?.manifest?.metadata?.version || matchingPlugin?.version || item.installed_version;
 
-              const semver = (isInstalled && installedVersion && item.version) ? compareSemVer(installedVersion, item.version) : null;
+              const semver = (isInstalled && installedVersion && catalogVersion) ? compareSemVer(installedVersion, catalogVersion) : null;
               const hasUpdate = semver && semver.cmp === -1;
               const isDevAhead = semver && semver.cmp === 1;
 
-              const hasDeb = Boolean(item.has_deb || item.deb_filename);
-              const downloadUrl = api.getPluginDownloadUrl(item.name);
+              const hasDeb = modeHasDeb(item, activeMode);
 
               return (
                 <div key={item.name} className="bg-[#161b22] border border-[#30363d] rounded-xl p-5 flex flex-col justify-between space-y-4 hover:border-slate-600 transition-colors">
@@ -693,7 +677,7 @@ export default function Plugins() {
                             <span className="flex items-center gap-1.5 text-xs font-mono font-semibold px-2 py-0.5 rounded bg-amber-950/70 text-amber-300 border border-amber-700/80">
                               <span>v{installedVersion}</span>
                               <span className="text-slate-400">→</span>
-                              <span className="text-emerald-400 font-bold">v{item.version}</span>
+                              <span className="text-emerald-400 font-bold">v{catalogVersion}</span>
                             </span>
                           ) : isInstalled && isDevAhead ? (
                             <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-blue-950/60 text-blue-300 border border-blue-700">
@@ -701,7 +685,7 @@ export default function Plugins() {
                             </span>
                           ) : (
                             <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                              v{isInstalled ? (installedVersion || item.version) : (item.version || '0.1.0')}
+                              v{isInstalled ? (installedVersion || catalogVersion) : (catalogVersion || '0.1.0')}
                             </span>
                           )}
                         </div>
@@ -726,7 +710,7 @@ export default function Plugins() {
                           ) : (
                             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-800 px-2.5 py-0.5 rounded-full">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                              v{installedVersion || item.version} • Up to Date
+                              v{installedVersion || catalogVersion} • Up to Date
                             </span>
                           )
                         ) : hasDeb ? (
@@ -747,7 +731,7 @@ export default function Plugins() {
                     {/* Update Capability Diff Notice */}
                     {isInstalled && hasUpdate && (item.capabilities_diff?.length > 0) && (
                       <div className="flex items-center gap-2 p-2 rounded-lg bg-amber-950/30 border border-amber-800/40 text-xs text-amber-200">
-                        <span className="font-semibold text-amber-300">New in v{item.version}:</span>
+                        <span className="font-semibold text-amber-300">New in v{catalogVersion}:</span>
                         <div className="flex flex-wrap gap-1">
                           {item.capabilities_diff.map((c) => (
                             <span key={c} className="px-1.5 py-0.5 rounded bg-amber-900/60 border border-amber-700/60 font-mono text-[10px] text-amber-100">
@@ -758,13 +742,14 @@ export default function Plugins() {
                       </div>
                     )}
 
-                    {/* Mode Selector for Multi-Target Plugins (e.g. Mesh / Node / Cluster) */}
+                    {/* Mode Selector for Multi-Target Plugins (e.g. Mesh / Node) */}
                     {item.modes && item.modes.length > 0 && (
                       <div className="pt-2 space-y-2">
                         <div className="text-[11px] font-semibold text-slate-400">Target Role / Installation Mode:</div>
-                        <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#0d1117] border border-[#30363d] rounded-lg">
+                        <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#0d1117] border border-[#30363d] rounded-lg">
                           {item.modes.map((m) => {
                             const isSelected = activeMode?.id === m.id;
+                            const subLabel = m.sub_label;
                             return (
                               <button
                                 key={m.id}
@@ -777,7 +762,7 @@ export default function Plugins() {
                                 title={m.description}
                               >
                                 <span className="text-xs">{m.label}</span>
-                                {m.subLabel && <span className="text-[10px] font-normal opacity-75">({m.subLabel})</span>}
+                                {subLabel && <span className="text-[10px] font-normal opacity-75">({subLabel})</span>}
                               </button>
                             );
                           })}
@@ -843,8 +828,8 @@ export default function Plugins() {
                       {/* Download Button */}
                       {hasDeb && (
                         <a
-                          href={activeMode ? api.getPluginDownloadUrl(activeMode.package_name || activeMode.id) : downloadUrl}
-                          download={activeMode?.deb_filename || item.deb_filename || `m3tal-plugin-${activeMode?.id || item.name}.deb`}
+                          href={api.getPluginDownloadUrl(modeTarget.package_name || item.name)}
+                          download={modeTarget.deb_filename || `m3tal-plugin-${item.name}.deb`}
                           className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[#21262d] hover:bg-[#30363d] text-cyan-300 border border-cyan-900/60 transition-colors flex items-center gap-1.5"
                           title="Download official Debian (.deb) package"
                         >
@@ -860,10 +845,10 @@ export default function Plugins() {
                         <div className="flex items-center gap-2">
                           {hasUpdate && (
                             <button
-                              onClick={() => openInstallModal({ ...item, isUpdate: true, installedVersion })}
+                              onClick={() => openInstallModal({ ...item, ...modeTarget, isUpdate: true, installedVersion })}
                               className="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md transition-all flex items-center gap-1.5"
                             >
-                              <span>⚡ Update to v{item.version}</span>
+                              <span>⚡ Update to v{catalogVersion}</span>
                             </button>
                           )}
                           <button
@@ -875,12 +860,7 @@ export default function Plugins() {
                         </div>
                       ) : hasDeb ? (
                         <button
-                          onClick={() => openInstallModal({
-                            ...item,
-                            name: activeMode?.id || item.name,
-                            title: activeMode ? `${item.title || item.name} (${activeMode.label})` : (item.title || item.name),
-                            deb_filename: activeMode?.deb_filename || item.deb_filename,
-                          })}
+                          onClick={() => openInstallModal({ ...item, ...modeTarget })}
                           className="px-4 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition-all flex items-center gap-1.5"
                         >
                           <IconDownload className="w-3.5 h-3.5 text-white" />

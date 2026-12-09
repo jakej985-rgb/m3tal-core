@@ -153,7 +153,7 @@ Plugin routes use the manifest `metadata.name` or a supported alias such as the 
 
 - `method: "system"` (default; `"sudo"` accepted as an alias) runs `dpkg -i` directly — the API service executes as root, so no sudo password is accepted or needed. Requires the service to run as root; dependencies are auto-resolved with `apt-get install -f -y`.
 - `method: "user"` extracts the staged package into `~/.config/m3tal/plugins/<name>` without system installation.
-- `mode` and `package` help select alternate artifacts such as mesh node versus mesh cluster packages.
+- `mode` and `package` help select alternate artifacts such as mesh viewer versus mesh node packages.
 
 Security note: package payloads are validated and staged under a private directory before `dpkg`/`apt-get` run with constant argv — no request-derived value reaches the privileged command line, and no password traverses the API.
 
