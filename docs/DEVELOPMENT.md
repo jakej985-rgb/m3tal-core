@@ -145,6 +145,7 @@ Durable documentation lives in `docs/`. Keep these synchronized when behavior ch
 - operations: `docs/OPERATIONS.md`
 - plugin contract: `docs/PLUGIN_AUTHORING.md`
 - release process: `docs/RELEASE.md`
+- changelog guard: `docs/CHANGELOG_GUARD.md`
 
 The `.github/workflows/docs-agent.yml` workflow mirrors selected docs into `m3tal-docs`; avoid putting generated or contradictory content in mirrored files.
 
