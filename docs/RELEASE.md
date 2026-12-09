@@ -240,6 +240,18 @@ Check that `M3tal-Hub/apps/manifest.yml` reports the new Core version and that g
 
 Check that `m3tal-plugins/catalog.json` reflects the current plugin catalog. Core release automation currently calls `scripts/generate_catalog.py`; review that script before release because it maintains a static catalog template and must be kept synchronized with `m3tal-plugins`.
 
+Core verifies every local catalog file before it uses it. The file `catalog.json` must have a detached `catalog.json.sig` next to it, signed by the pinned catalog key. An unsigned file, or a signature from another key, is ignored and Core falls back to the built-in catalog. The check runs on the files under `/etc/m3tal`, `/usr/share/m3tal`, and the development checkout path.
+
+Pinned catalog signing fingerprint:
+
+```text
+B95A45C647577DEBCC877C49AF6190B0C01346DD
+```
+
+The public key is embedded in the binary at `api/plugin-catalog-signing-key.asc`. If you rotate the key, update that file and `pluginCatalogSigningFingerprint` in `api/catalog_verify.go` in the same commit as `.github/workflows/sign-catalog-oneoff.yml`.
+
+GitHub Pages for `m3tal-plugins` must be enabled with source branch `main` and path `/`. The release job fails when the public `catalog.json` or `catalog.json.sig` does not match the signed files.
+
 ## 8. Rollback
 
 If a release is bad:

@@ -707,24 +707,12 @@ func (h *PluginHandlers) buildPluginCatalog(ctx context.Context) []CatalogPlugin
 		}
 	}
 
-	// Try reading dynamic catalog.json from m3tal-plugins
+	// Use the first catalog.json that carries a valid signature. Unsigned or
+	// tampered files are logged and skipped, so the built-in catalog remains
+	// the fallback.
 	catalogEntries := defaultCatalogEntries
-	home, _ := os.UserHomeDir()
-	catalogPaths := []string{
-		"/home/m3tal/apps/m3tal-plugins/catalog.json",
-		filepath.Join(home, "apps", "m3tal-plugins", "catalog.json"),
-		"/etc/m3tal/catalog.json",
-		"/usr/share/m3tal/catalog.json",
-	}
-
-	for _, cp := range catalogPaths {
-		if data, err := os.ReadFile(cp); err == nil && len(data) > 0 {
-			var dynamicEntries []CatalogPluginDTO
-			if err := json.Unmarshal(data, &dynamicEntries); err == nil && len(dynamicEntries) > 0 {
-				catalogEntries = dynamicEntries
-				break
-			}
-		}
+	if dynamicEntries, ok := loadPluginCatalogEntries(); ok {
+		catalogEntries = dynamicEntries
 	}
 
 	// Collect all package names to query dynamically from APT keyring
