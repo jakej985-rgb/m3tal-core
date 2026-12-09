@@ -30,6 +30,21 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 - Plugin manifests may set `spec.autostart: false` to opt out of automatic startup (global `M3TAL_PLUGINS_AUTOSTART=0` also disables it).
 - Plugin manifest `spec.command` and UI wildcard paths are validated before filesystem/exec use.
 
+## [0.25.8] - 2026-12-09
+
+### Overview & Release Highlights
+Release v0.25.8 delivers updates across 2 commits, providing system orchestration primitives, Debian distribution, and ecosystem automation.
+
+### 🏗️ Architecture & Core System Primitives
+- **docs(changelog): note pinned-key plugin catalog verification (#155)** (`c375b035`):
+  - *What Changed*: PR #154 merged without its changelog bullet. Add it under [Unreleased] Fixed.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **docs(changelog): note pinned-key plugin catalog verification** (`52520d2c`):
+  - *What Changed*: PR #154 merged without its changelog bullet. Add it under [Unreleased] Fixed, covering the pinned key check and the fallback to the built-in catalog.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+
+---
+
 ## [0.25.7] - 2026-12-09
 
 ### Overview & Release Highlights
