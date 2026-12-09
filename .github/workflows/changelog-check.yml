@@ -1,0 +1,34 @@
+name: Changelog Check
+
+# Fails a pull request against main that changes user-facing code without
+# adding a bullet under [Unreleased] in CHANGELOG.md.
+
+on:
+  pull_request:
+    branches: [ main ]
+    types: [ opened, reopened, synchronize ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: changelog-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  unreleased-entry:
+    name: changelog
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Check for an [Unreleased] changelog bullet
+        run: |
+          set -euo pipefail
+          python3 scripts/check_changelog.py \
+            "${{ github.event.pull_request.base.sha }}" \
+            "${{ github.sha }}"
