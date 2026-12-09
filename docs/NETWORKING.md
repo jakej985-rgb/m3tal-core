@@ -6,7 +6,7 @@
 |---|---|
 | `m3tal-traefik` | Traefik reverse proxy, TLS certificates, dynamic routing. |
 | `m3tal-vpn` | WireGuard/OpenVPN tunnel management and leak checks. |
-| `m3tal-mesh` / `m3tal-mesh-node` | Multi-node cluster telemetry federation. |
+| `m3tal-mesh` / `m3tal-mesh-cluster` | Multi-node cluster telemetry federation and broadcaster mode. |
 
 Core's networking surface is limited to **host network telemetry**: interface counters and IP addresses exposed via `/api/v2/system/network` and rendered by the dashboard's Network widget.
 

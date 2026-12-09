@@ -6,9 +6,7 @@ Container fleet monitoring, Compose editing, image management, and stack lifecyc
 
 | Plugin | Provides |
 |---|---|
-| `m3tal-docker` | Container fleet monitor, logs, lifecycle controls, image pruning. |
-| `m3tal-compose` | Compose visual editor, validation, stack lifecycle. |
-| `m3tal-stacks` | Curated Compose template catalog. |
+| `m3tal-docker` | Container fleet monitor, logs, lifecycle controls, image pruning, Compose visual editor, and stack templates. |
 
 Install them from the Web GUI's **Plugin Manager** (`/plugins` catalog) or via `apt install m3tal-plugin-<name>`.
 
