@@ -2,9 +2,17 @@ name: Changelog Check
 
 # Fails a pull request against main that changes user-facing code without
 # adding a bullet under [Unreleased] in CHANGELOG.md.
+#
+# pull_request_target runs the copy of this workflow that is on main, so the
+# check also runs for pull requests from branches that do not have this file.
+# pull_request keeps the check running for the pull request that changes this
+# file itself, because pull_request runs the version from the head branch.
 
 on:
   pull_request:
+    branches: [ main ]
+    types: [ opened, reopened, synchronize ]
+  pull_request_target:
     branches: [ main ]
     types: [ opened, reopened, synchronize ]
 
@@ -12,7 +20,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: changelog-check-${{ github.event.pull_request.number }}
+  # Event name in the group: the two events must not cancel each other.
+  group: changelog-check-${{ github.event_name }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
@@ -21,14 +30,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check out repository
+      # Only the base branch is checked out. The pull request head is fetched as
+      # git objects and read as text, never built or executed.
+      - name: Check out the base branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
 
-      - name: Check for an [Unreleased] changelog bullet
+      - name: Fetch the pull request head
         run: |
+          set -euo pipefail
+          git fetch --no-tags origin \
+            "+refs/pull/${{ github.event.pull_request.number }}/head:refs/remotes/origin/pr-head"
+
+      - name: Check for an [Unreleased] changelog bullet
+        run: |-
           set -euo pipefail
           python3 scripts/check_changelog.py \
             "${{ github.event.pull_request.base.sha }}" \
-            "${{ github.sha }}"
+            "${{ github.event.pull_request.head.sha }}"
