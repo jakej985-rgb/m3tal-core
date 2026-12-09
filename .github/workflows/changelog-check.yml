@@ -3,6 +3,9 @@ name: Changelog Check
 # Fails a pull request against main that changes user-facing code without
 # adding a bullet under [Unreleased] in CHANGELOG.md.
 #
+# Add the `skip-changelog` label to opt out. Use it only for a pull request
+# that has no user-facing effect. The run then passes and says that it skipped.
+#
 # pull_request_target runs the copy of this workflow that is on main, so the
 # check also runs for pull requests from branches that do not have this file.
 # pull_request keeps the check running for the pull request that changes this
@@ -11,10 +14,10 @@ name: Changelog Check
 on:
   pull_request:
     branches: [ main ]
-    types: [ opened, reopened, synchronize ]
+    types: [ opened, reopened, synchronize, labeled, unlabeled ]
   pull_request_target:
     branches: [ main ]
-    types: [ opened, reopened, synchronize ]
+    types: [ opened, reopened, synchronize, labeled, unlabeled ]
 
 permissions:
   contents: read
@@ -44,7 +47,13 @@ jobs:
           git fetch --no-tags origin \
             "+refs/pull/${{ github.event.pull_request.number }}/head:refs/remotes/origin/pr-head"
 
+      - name: Note the skip-changelog label
+        if: ${{ contains(github.event.pull_request.labels.*.name, 'skip-changelog') }}
+        run: |
+          echo "::notice title=Changelog check skipped::The pull request has the skip-changelog label. No [Unreleased] bullet is required."
+
       - name: Check for an [Unreleased] changelog bullet
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'skip-changelog') }}
         run: |-
           set -euo pipefail
           python3 scripts/check_changelog.py \
