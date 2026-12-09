@@ -29,6 +29,40 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 - Plugin manifests may set `spec.autostart: false` to opt out of automatic startup (global `M3TAL_PLUGINS_AUTOSTART=0` also disables it).
 - Plugin manifest `spec.command` and UI wildcard paths are validated before filesystem/exec use.
 
+## [0.25.7] - 2026-12-09
+
+### Overview & Release Highlights
+Release v0.25.7 delivers updates across 7 commits, providing system orchestration primitives, Debian distribution, and ecosystem automation.
+
+### 🏗️ Architecture & Core System Primitives
+- **test(plugins): cover list and tabs endpoints during plugin start and stop** (`42715a1a`):
+  - *What Changed*: Guard the last unguarded read in GetAllSettings with SnapshotPlugin, and add a test that calls the plugin list and tabs handlers while a plugin starts and stops. With the guard removed, the race detector fails the new test.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+
+### 🐛 Bug Fixes & Stability
+- **fix(plugins): verify the signed plugin catalog (#154)** (`13445085`):
+  - *What Changed*: Blocks unsigned and tampered catalog.json files, guards plugin instance state reads with the instance lock, and adds a race-detector test that starts, stops and rediscovers a plugin while the API endpoints read it.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **fix(plugins): read manifest and state under the instance lock everywhere** (`772eb17c`):
+  - *What Changed*: ListPlugins, GetPlugin and InstallPlugin still read inst.Manifest and existing.State without the instance lock. Match manifests through MatchesName, build the plugin list from SnapshotPlugin, and move the install running check into pluginRunning, which reads state through Snapshot. The race test now calls pluginRunning while the plugin starts, stops and is rediscovered.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **fix(plugins): snapshot plugin state for list and tab endpoints** (`e73c7ead`):
+  - *What Changed*: ListPlugins and GetAllTabs read instance state, capabilities, tabs and manifest fields without the instance mutex. Return the reported fields from SnapshotPlugin under the lock, so the list and tabs endpoints cannot read a state that another goroutine is changing.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **fix(plugins): guard plugin state and reader swaps with the instance lock** (`db3191a9`):
+  - *What Changed*: Auto-discovery and the API read and replaced PluginInstance state without the instance mutex, so the race detector flagged races between Discover, Stop and Start. Read state through Snapshot and replace the manifest, the stop flag, the pending map and the stdout reader under the mutex.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **fix(plugins): verify the signed plugin catalog** (`9ca620db`):
+  - *What Changed*: Reject unsigned or tampered catalog files and fall back to the built-in catalog. Pin the catalog signing key and log a rejection once per path so a bad file does not spam the journal.  Also fail the release when the catalog signature is missing, and verify that GitHub Pages serves the signed catalog after deploy.  🤖 Generated with Codebuff Co-Authored-By: Codebuff <noreply@codebuff.com>
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+
+### 🛠️ Developer Toolchains & CI/CD
+- **ci: run Go tests with the race detector** (`787e80fa`):
+  - *What Changed*: Run go test -race in the pull request job, so data races in the catalog cache and the signature verifier fail the PR instead of the release.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+
+---
+
 ## [0.25.6] - 2026-12-09
 
 ### Overview & Release Highlights

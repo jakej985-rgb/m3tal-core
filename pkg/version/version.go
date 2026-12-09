@@ -7,7 +7,7 @@ import (
 )
 
 // Current is the default embedded fallback version for M3TAL Core.
-var Current = "0.25.6"
+var Current = "0.25.7"
 
 // VersionInfo represents canonical version metadata.
 type VersionInfo struct {
