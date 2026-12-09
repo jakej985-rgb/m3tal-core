@@ -10,7 +10,7 @@ M3TAL Core (`m3tal-core`) is a **high-performance, Go-native Dashboard and Syste
 Distributed strictly as a native Debian package (`.deb`), M3TAL Core runs directly on bare metal as the `m3tal-api` systemd daemon (`/usr/bin/m3tal-api`). It serves as the single source of truth for host hardware telemetry, system metrics, and the host supervisor for modular external plugins.
 
 > **Ecosystem Responsibility Boundary**:  
-> M3TAL Core contains zero container management, compose orchestration, proxy routing, or application database logic. All external workloads—including Docker container fleet monitoring (`m3tal-docker`), Compose editing (`m3tal-compose`), reverse proxying (`m3tal-traefik`), VPN tunnels (`m3tal-vpn`), local LLM inference (`m3tal-ai`), and multi-node clustering (`m3tal-mesh`)—are maintained as **extra plugins** in [m3tal-plugins](https://github.com/jakej985-rgb/m3tal-plugins) or showcased as application templates in [M3tal-Hub](https://github.com/jakej985-rgb/M3tal-Hub).
+> M3TAL Core contains zero container management, compose orchestration, proxy routing, or application database logic. All external workloads—including Docker container & Compose management (`m3tal-docker`), reverse proxying (`m3tal-traefik`), VPN tunnels (`m3tal-vpn`), local AI assistance (`m3tal-assistant`), and multi-node clustering (`m3tal-mesh`)—are maintained as **extra plugins** in [m3tal-plugins](https://github.com/jakej985-rgb/m3tal-plugins) or showcased as application templates in [M3tal-Hub](https://github.com/jakej985-rgb/M3tal-Hub).
 
 ---
 
@@ -28,7 +28,7 @@ Distributed strictly as a native Debian package (`.deb`), M3TAL Core runs direct
 * **Jellyfin-Style API Key Inheritance**: M3TAL Core generates cryptographically secure API keys and syncs the primary local key to `~/.config/m3tal/api_keys.json` (with `/etc/m3tal/api_keys.json` as a fallback). Core injects the resolved key into plugin subprocesses via `M3TAL_API_KEY` and `M3TAL_API_TOKEN`.
 
 ### 3. Workload Delegation to Plugins & Hub
-* **Strict Separation of Concerns**: Core does not bundle or manage Docker containers. Operators who desire container fleet monitoring or Compose deployment install the dedicated `m3tal-docker` and `m3tal-compose` plugins from `m3tal-plugins`.
+* **Strict Separation of Concerns**: Core does not bundle or manage Docker containers. Operators who desire container fleet monitoring or Compose deployment install the dedicated `m3tal-docker` plugin from `m3tal-plugins`.
 * **Hub Distribution**: Pre-packaged application stacks, catalog metadata, and Debian packaging specifications are maintained centrally in `M3tal-Hub` and distributed via `m3tal-apt-key`.
 
 ### 4. Atomic Persistent State (`state.db`)

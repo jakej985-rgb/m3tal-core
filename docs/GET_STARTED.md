@@ -14,7 +14,7 @@ This guide walks you through installing, configuring, and running **M3TAL Core**
 
 > [!NOTE]
 > **Ecosystem Responsibility Boundary**:  
-> M3TAL Core is strictly the dashboard, system monitor, and plugin supervisor. External workloads—Docker container fleet monitoring (`m3tal-docker`), Compose editing (`m3tal-compose`), reverse proxies (`m3tal-traefik`), VPN tunnels (`m3tal-vpn`), local AI inference (`m3tal-ai`), and multi-node clustering (`m3tal-mesh`)—are maintained as **extra plugins** in [m3tal-plugins](https://github.com/jakej985-rgb/m3tal-plugins) or showcased in [M3tal-Hub](https://github.com/jakej985-rgb/M3tal-Hub).
+> M3TAL Core is strictly the dashboard, system monitor, and plugin supervisor. External workloads—Docker container & Compose management (`m3tal-docker`), reverse proxies (`m3tal-traefik`), VPN tunnels (`m3tal-vpn`), local AI assistance (`m3tal-assistant`), storage & file sharing (`m3tal-smart`, `m3tal-hba-monitor`, `m3tal-samba-nfs`), and multi-node clustering (`m3tal-mesh`)—are maintained as **extra plugins** in [m3tal-plugins](https://github.com/jakej985-rgb/m3tal-plugins) or showcased in [M3tal-Hub](https://github.com/jakej985-rgb/M3tal-Hub).
 
 ---
 

@@ -54,7 +54,7 @@ journalctl -u m3tal-api -f
 ## ❓ FAQ
 
 **Q: Where did `m3tal ps`, `m3tal compose`, `m3tal vpn`, etc. go?**
-A: They were removed with the CLI. Equivalent functionality ships as external plugins (`m3tal-docker`, `m3tal-compose`, `m3tal-vpn`, …) managed from the Web GUI's Plugin Manager.
+A: They were removed with the CLI. Equivalent functionality ships as external plugins (`m3tal-docker`, `m3tal-mesh`, `m3tal-vpn`, …) managed from the Web GUI's Plugin Manager.
 
 **Q: Do I need Docker to run Core?**
 A: No. Core has no container runtime dependency. Docker is only needed by plugins that manage containers.

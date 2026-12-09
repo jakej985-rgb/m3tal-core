@@ -10,7 +10,7 @@ M3TAL Core uses a single TCP port for everything: the REST/WebSocket API and the
 
 ### Optional Plugin Ports
 
-External plugins bind their own ports independently of Core. For example, the `m3tal-mesh-node` plugin uses `9321` for peer telemetry. See each plugin's documentation for its port requirements.
+External plugins bind their own ports independently of Core. For example, the `m3tal-mesh` plugin uses `9321` for peer telemetry. See each plugin's documentation for its port requirements.
 
 ## Changing the Port
 

@@ -22,7 +22,7 @@
 
 > [!NOTE]
 > **🧩 Extra Plugins & Ecosystem Repositories**:  
-> M3TAL Core strictly limits its scope to the system dashboard, telemetry monitor, settings, and plugin supervisor. External workloads—such as Docker container fleet monitoring (`m3tal-docker`), Compose editing (`m3tal-compose`), reverse proxies (`m3tal-traefik`), VPN tunnels (`m3tal-vpn`), local AI inference (`m3tal-ai`), and multi-node clustering (`m3tal-mesh`)—are maintained as **extra plugins** in [m3tal-plugins](https://github.com/jakej985-rgb/m3tal-plugins). Application templates, repository distribution, and packaging standards belong to [M3tal-Hub](https://github.com/jakej985-rgb/M3tal-Hub).
+> M3TAL Core strictly limits its scope to the system dashboard, telemetry monitor, settings, and plugin supervisor. External workloads—such as Docker container & Compose management (`m3tal-docker`), reverse proxies (`m3tal-traefik`), VPN tunnels (`m3tal-vpn`), local AI assistance (`m3tal-assistant`), storage & file sharing (`m3tal-smart`, `m3tal-hba-monitor`, `m3tal-samba-nfs`), and multi-node clustering (`m3tal-mesh`)—are maintained as **extra plugins** in [m3tal-plugins](https://github.com/jakej985-rgb/m3tal-plugins). Application templates, repository distribution, and packaging standards belong to [M3tal-Hub](https://github.com/jakej985-rgb/M3tal-Hub).
 
 ---
 
@@ -126,6 +126,7 @@ Plugin UIs are served at `/plugins/{name}/`.
 
 ## 📚 Documentation
 
+* [GitHub Wiki](https://github.com/jakej985-rgb/m3tal-core/wiki) ([User Manual](https://github.com/jakej985-rgb/m3tal-core/wiki/User-Manual))
 * [Getting Started Guide](docs/GET_STARTED.md)
 * [Command & API Reference](docs/COMMAND_REFERENCE.md)
 * [Environment Variables Reference](docs/ENVIRONMENT_VARIABLES.md)
@@ -135,7 +136,6 @@ Plugin UIs are served at `/plugins/{name}/`.
 * [Build Configuration](docs/BUILD_CONFIGURATION.md)
 * [Debian CPU Baseline](docs/DEBIAN_CPU_BASELINE.md)
 * [Testing & Verification](docs/TESTING.md)
-* [Command & API Reference](docs/COMMAND_REFERENCE.md)
 * [Operations Guide](docs/OPERATIONS.md)
 * [Plugin Authoring](docs/PLUGIN_AUTHORING.md)
 * [Security Notes](docs/SECURITY.md)

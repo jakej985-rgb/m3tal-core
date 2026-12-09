@@ -121,9 +121,9 @@ m3tal-<process>
 Examples:
 
 - `m3tal-docker`
-- `m3tal-compose`
+- `m3tal-smart`
+- `m3tal-hba-monitor`
 - `m3tal-mesh`
-- `m3tal-mesh-node`
 - `m3tal-samba-nfs`
 
 If the executable name is not canonical, Core may create a runtime symlink under the user/system runtime directory so process monitoring sees the expected name. First-party plugins should still compile directly to the canonical name.
