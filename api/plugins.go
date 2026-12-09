@@ -84,19 +84,20 @@ func (h *PluginHandlers) ListPlugins(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if inst, found := instanceMap[name]; found {
-			dto.State = inst.State
-			dto.Capabilities = inst.Capabilities
-			dto.Tabs = inst.Tabs
-			dto.Actions = inst.Actions
-			dto.LastError = inst.LastError
-			if len(inst.Widgets) > 0 {
-				dto.Widgets = inst.Widgets
+			snap := inst.SnapshotPlugin()
+			dto.State = snap.State
+			dto.Capabilities = snap.Capabilities
+			dto.Tabs = snap.Tabs
+			dto.Actions = snap.Actions
+			dto.LastError = snap.LastError
+			if len(snap.Widgets) > 0 {
+				dto.Widgets = snap.Widgets
 			}
-			if len(inst.Settings) > 0 {
-				dto.Settings = inst.Settings
+			if len(snap.Settings) > 0 {
+				dto.Settings = snap.Settings
 			}
-			if !inst.LastCollectedAt.IsZero() {
-				dto.LastCollectedAt = inst.LastCollectedAt.Unix()
+			if !snap.LastCollectedAt.IsZero() {
+				dto.LastCollectedAt = snap.LastCollectedAt.Unix()
 			}
 		}
 

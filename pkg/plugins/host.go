@@ -96,6 +96,39 @@ type PluginInstance struct {
 	ExplicitlyStopped bool
 }
 
+// PluginSnapshot is a consistent copy of the plugin fields that read-only
+// endpoints report. Take it with SnapshotPlugin; never read the instance
+// fields directly.
+type PluginSnapshot struct {
+	State           PluginState
+	Manifest        PluginManifest
+	Capabilities    []Capability
+	Tabs            []PluginTabSpec
+	Actions         []ActionSpec
+	Widgets         []PluginWidget
+	Settings        []PluginSettingSection
+	LastCollectedAt time.Time
+	LastError       string
+}
+
+// SnapshotPlugin returns the instance fields under the instance lock, so a
+// reader never sees a half-written state while the plugin starts or stops.
+func (p *PluginInstance) SnapshotPlugin() PluginSnapshot {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return PluginSnapshot{
+		State:           p.State,
+		Manifest:        p.Manifest,
+		Capabilities:    p.Capabilities,
+		Tabs:            p.Tabs,
+		Actions:         p.Actions,
+		Widgets:         p.Widgets,
+		Settings:        p.Settings,
+		LastCollectedAt: p.LastCollectedAt,
+		LastError:       p.LastError,
+	}
+}
+
 // Snapshot returns the instance state fields under the instance lock, so a
 // reader never sees a half-written state while auto-discovery or the API
 // changes it.
@@ -713,58 +746,60 @@ func (m *Manager) GetAllTabs() []PluginTabSpec {
 
 	var tabs []PluginTabSpec
 	for _, p := range m.plugins {
-		if p.State == StateRunning {
-			if len(p.Tabs) > 0 {
-				for _, tab := range p.Tabs {
+		snap := p.SnapshotPlugin()
+		manifest := snap.Manifest
+		if snap.State == StateRunning {
+			if len(snap.Tabs) > 0 {
+				for _, tab := range snap.Tabs {
 					tabCopy := tab
 					if tabCopy.Plugin == "" {
-						tabCopy.Plugin = p.Manifest.Metadata.Name
+						tabCopy.Plugin = manifest.Metadata.Name
 					}
 					if tabCopy.URL == "" {
-						tabCopy.URL = "/plugins/" + p.Manifest.Metadata.Name + "/"
+						tabCopy.URL = "/plugins/" + manifest.Metadata.Name + "/"
 					}
 					if tabCopy.Category == "" {
-						if p.Manifest.Spec.UI.Category != "" {
-							tabCopy.Category = p.Manifest.Spec.UI.Category
-						} else if p.Manifest.Spec.UI.Route != "" {
-							tabCopy.Category = strings.TrimPrefix(p.Manifest.Spec.UI.Route, "/")
+						if manifest.Spec.UI.Category != "" {
+							tabCopy.Category = manifest.Spec.UI.Category
+						} else if manifest.Spec.UI.Route != "" {
+							tabCopy.Category = strings.TrimPrefix(manifest.Spec.UI.Route, "/")
 						} else {
 							tabCopy.Category = tabCopy.Plugin
 						}
 					}
 					if tabCopy.CategoryTitle == "" {
-						if p.Manifest.Spec.UI.CategoryTitle != "" {
-							tabCopy.CategoryTitle = p.Manifest.Spec.UI.CategoryTitle
-						} else if p.Manifest.Spec.UI.Title != "" {
-							tabCopy.CategoryTitle = p.Manifest.Spec.UI.Title
+						if manifest.Spec.UI.CategoryTitle != "" {
+							tabCopy.CategoryTitle = manifest.Spec.UI.CategoryTitle
+						} else if manifest.Spec.UI.Title != "" {
+							tabCopy.CategoryTitle = manifest.Spec.UI.Title
 						}
 					}
 					tabs = append(tabs, tabCopy)
 				}
-			} else if p.Manifest.HasCapability(CapabilityUIView) {
-				title := p.Manifest.Spec.UI.Title
+			} else if manifest.HasCapability(CapabilityUIView) {
+				title := manifest.Spec.UI.Title
 				if title == "" {
-					title = p.Manifest.Metadata.Name
+					title = manifest.Metadata.Name
 				}
-				category := p.Manifest.Spec.UI.Category
-				if category == "" && p.Manifest.Spec.UI.Route != "" {
-					category = strings.TrimPrefix(p.Manifest.Spec.UI.Route, "/")
+				category := manifest.Spec.UI.Category
+				if category == "" && manifest.Spec.UI.Route != "" {
+					category = strings.TrimPrefix(manifest.Spec.UI.Route, "/")
 				}
 				if category == "" {
-					category = p.Manifest.Metadata.Name
+					category = manifest.Metadata.Name
 				}
-				categoryTitle := p.Manifest.Spec.UI.CategoryTitle
+				categoryTitle := manifest.Spec.UI.CategoryTitle
 				if categoryTitle == "" {
 					categoryTitle = title
 				}
 				tabs = append(tabs, PluginTabSpec{
-					ID:            p.Manifest.Metadata.Name + "_view",
+					ID:            manifest.Metadata.Name + "_view",
 					Title:         title,
 					Category:      category,
 					CategoryTitle: categoryTitle,
-					Order:         p.Manifest.Spec.UI.Order,
-					Plugin:        p.Manifest.Metadata.Name,
-					URL:           "/plugins/" + p.Manifest.Metadata.Name + "/",
+					Order:         manifest.Spec.UI.Order,
+					Plugin:        manifest.Metadata.Name,
+					URL:           "/plugins/" + manifest.Metadata.Name + "/",
 				})
 			}
 		}
