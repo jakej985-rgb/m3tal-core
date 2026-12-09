@@ -76,12 +76,11 @@ type PluginInstance struct {
 	Widgets      []PluginWidget
 	Settings     []PluginSettingSection
 
-	cmd    *exec.Cmd
-	stdin  io.WriteCloser
-	reader *bufio.Reader
+	cmd   *exec.Cmd
+	stdin io.WriteCloser
 
 	// pending demultiplexes JSON-RPC responses by request ID. A single
-	// readLoop goroutine owns p.reader for the life of the process, so a
+	// readLoop goroutine owns the stdout reader for the life of the process, so a
 	// timed-out call can never leave a zombie reader consuming (and
 	// discarding) the next response.
 	pending   map[uint64]chan rpcResult
@@ -95,6 +94,74 @@ type PluginInstance struct {
 	LastResult        *CollectResult
 	LastError         string
 	ExplicitlyStopped bool
+}
+
+// PluginSnapshot is a consistent copy of the plugin fields that read-only
+// endpoints report. Take it with SnapshotPlugin; never read the instance
+// fields directly.
+type PluginSnapshot struct {
+	State           PluginState
+	Manifest        PluginManifest
+	Capabilities    []Capability
+	Tabs            []PluginTabSpec
+	Actions         []ActionSpec
+	Widgets         []PluginWidget
+	Settings        []PluginSettingSection
+	LastCollectedAt time.Time
+	LastError       string
+}
+
+// SnapshotPlugin returns the instance fields under the instance lock, so a
+// reader never sees a half-written state while the plugin starts or stops.
+func (p *PluginInstance) SnapshotPlugin() PluginSnapshot {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return PluginSnapshot{
+		State:           p.State,
+		Manifest:        p.Manifest,
+		Capabilities:    p.Capabilities,
+		Tabs:            p.Tabs,
+		Actions:         p.Actions,
+		Widgets:         p.Widgets,
+		Settings:        p.Settings,
+		LastCollectedAt: p.LastCollectedAt,
+		LastError:       p.LastError,
+	}
+}
+
+// Snapshot returns the instance state fields under the instance lock, so a
+// reader never sees a half-written state while auto-discovery or the API
+// changes it.
+func (p *PluginInstance) Snapshot() (PluginState, bool, string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.State, p.ExplicitlyStopped, p.LastError
+}
+
+// MatchesName reports whether the plugin answers to name: its manifest name,
+// its process name, or the m3tal- prefixed form of either. It reads the
+// manifest under the instance lock.
+func (p *PluginInstance) MatchesName(name string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.Manifest.Spec.ProcessName == name ||
+		p.Manifest.Metadata.Name == strings.TrimPrefix(name, "m3tal-") ||
+		"m3tal-"+p.Manifest.Metadata.Name == name
+}
+
+// ReplaceManifest swaps in a newly discovered manifest for an idle plugin.
+func (p *PluginInstance) ReplaceManifest(manifest PluginManifest) {
+	p.mu.Lock()
+	p.Manifest = manifest
+	p.mu.Unlock()
+}
+
+// SetExplicitlyStopped records an operator stop or start so auto-discovery
+// does not override it.
+func (p *PluginInstance) SetExplicitlyStopped(stopped bool) {
+	p.mu.Lock()
+	p.ExplicitlyStopped = stopped
+	p.mu.Unlock()
 }
 
 // Manager supervises discovery, lifecycle, and communication for all plugins.
@@ -193,8 +260,8 @@ func (m *Manager) Discover() ([]PluginManifest, error) {
 
 				m.mu.Lock()
 				if inst, exists := m.plugins[name]; exists {
-					if inst.State == StateStopped || inst.State == StateCrashed {
-						inst.Manifest = manifest
+					if state, _, _ := inst.Snapshot(); state == StateStopped || state == StateCrashed {
+						inst.ReplaceManifest(manifest)
 					}
 				} else {
 					m.plugins[name] = &PluginInstance{
@@ -293,7 +360,8 @@ func (m *Manager) DiscoverAndAutoStart(ctx context.Context) ([]PluginManifest, e
 		m.mu.Unlock()
 
 		manifestAutostart := manifest.Spec.Autostart == nil || *manifest.Spec.Autostart
-		if autostart && manifestAutostart && inst.State == StateStopped && !inst.ExplicitlyStopped {
+		state, explicitlyStopped, _ := inst.Snapshot()
+		if autostart && manifestAutostart && state == StateStopped && !explicitlyStopped {
 			if err := inst.Start(ctx, m.coreVersion); err != nil {
 				log.Printf("[plugins] Auto-start skipped or failed for %q: %v", name, err)
 			} else {
@@ -413,9 +481,10 @@ func (p *PluginInstance) Start(ctx context.Context, coreVersion string) error {
 
 	p.cmd = cmd
 	p.stdin = stdin
-	p.reader = bufio.NewReader(stdout)
+	p.pendingMu.Lock()
 	p.pending = make(map[uint64]chan rpcResult)
-	go p.readLoop()
+	p.pendingMu.Unlock()
+	go p.readLoop(bufio.NewReader(stdout))
 	p.State = StateStarting
 
 	// Perform m3tal.init handshake
@@ -545,9 +614,9 @@ type rpcResult struct {
 // responses to pending callers by request ID; lines with no pending caller
 // (notifications, late responses after a timeout) are dropped. On read error
 // or EOF every pending call is failed so none hang until context cancellation.
-func (p *PluginInstance) readLoop() {
+func (p *PluginInstance) readLoop(reader *bufio.Reader) {
 	for {
-		line, err := p.reader.ReadBytes('\n')
+		line, err := reader.ReadBytes('\n')
 		if len(line) > 0 {
 			var resp RPCResponse
 			if uerr := json.Unmarshal(line, &resp); uerr == nil {
@@ -688,58 +757,60 @@ func (m *Manager) GetAllTabs() []PluginTabSpec {
 
 	var tabs []PluginTabSpec
 	for _, p := range m.plugins {
-		if p.State == StateRunning {
-			if len(p.Tabs) > 0 {
-				for _, tab := range p.Tabs {
+		snap := p.SnapshotPlugin()
+		manifest := snap.Manifest
+		if snap.State == StateRunning {
+			if len(snap.Tabs) > 0 {
+				for _, tab := range snap.Tabs {
 					tabCopy := tab
 					if tabCopy.Plugin == "" {
-						tabCopy.Plugin = p.Manifest.Metadata.Name
+						tabCopy.Plugin = manifest.Metadata.Name
 					}
 					if tabCopy.URL == "" {
-						tabCopy.URL = "/plugins/" + p.Manifest.Metadata.Name + "/"
+						tabCopy.URL = "/plugins/" + manifest.Metadata.Name + "/"
 					}
 					if tabCopy.Category == "" {
-						if p.Manifest.Spec.UI.Category != "" {
-							tabCopy.Category = p.Manifest.Spec.UI.Category
-						} else if p.Manifest.Spec.UI.Route != "" {
-							tabCopy.Category = strings.TrimPrefix(p.Manifest.Spec.UI.Route, "/")
+						if manifest.Spec.UI.Category != "" {
+							tabCopy.Category = manifest.Spec.UI.Category
+						} else if manifest.Spec.UI.Route != "" {
+							tabCopy.Category = strings.TrimPrefix(manifest.Spec.UI.Route, "/")
 						} else {
 							tabCopy.Category = tabCopy.Plugin
 						}
 					}
 					if tabCopy.CategoryTitle == "" {
-						if p.Manifest.Spec.UI.CategoryTitle != "" {
-							tabCopy.CategoryTitle = p.Manifest.Spec.UI.CategoryTitle
-						} else if p.Manifest.Spec.UI.Title != "" {
-							tabCopy.CategoryTitle = p.Manifest.Spec.UI.Title
+						if manifest.Spec.UI.CategoryTitle != "" {
+							tabCopy.CategoryTitle = manifest.Spec.UI.CategoryTitle
+						} else if manifest.Spec.UI.Title != "" {
+							tabCopy.CategoryTitle = manifest.Spec.UI.Title
 						}
 					}
 					tabs = append(tabs, tabCopy)
 				}
-			} else if p.Manifest.HasCapability(CapabilityUIView) {
-				title := p.Manifest.Spec.UI.Title
+			} else if manifest.HasCapability(CapabilityUIView) {
+				title := manifest.Spec.UI.Title
 				if title == "" {
-					title = p.Manifest.Metadata.Name
+					title = manifest.Metadata.Name
 				}
-				category := p.Manifest.Spec.UI.Category
-				if category == "" && p.Manifest.Spec.UI.Route != "" {
-					category = strings.TrimPrefix(p.Manifest.Spec.UI.Route, "/")
+				category := manifest.Spec.UI.Category
+				if category == "" && manifest.Spec.UI.Route != "" {
+					category = strings.TrimPrefix(manifest.Spec.UI.Route, "/")
 				}
 				if category == "" {
-					category = p.Manifest.Metadata.Name
+					category = manifest.Metadata.Name
 				}
-				categoryTitle := p.Manifest.Spec.UI.CategoryTitle
+				categoryTitle := manifest.Spec.UI.CategoryTitle
 				if categoryTitle == "" {
 					categoryTitle = title
 				}
 				tabs = append(tabs, PluginTabSpec{
-					ID:            p.Manifest.Metadata.Name + "_view",
+					ID:            manifest.Metadata.Name + "_view",
 					Title:         title,
 					Category:      category,
 					CategoryTitle: categoryTitle,
-					Order:         p.Manifest.Spec.UI.Order,
-					Plugin:        p.Manifest.Metadata.Name,
-					URL:           "/plugins/" + p.Manifest.Metadata.Name + "/",
+					Order:         manifest.Spec.UI.Order,
+					Plugin:        manifest.Metadata.Name,
+					URL:           "/plugins/" + manifest.Metadata.Name + "/",
 				})
 			}
 		}
@@ -754,19 +825,21 @@ func (m *Manager) GetAllSettings() []PluginSettingSection {
 
 	var sections []PluginSettingSection
 	for _, p := range m.plugins {
-		if len(p.Settings) > 0 {
-			for _, sec := range p.Settings {
+		snap := p.SnapshotPlugin()
+		manifest := snap.Manifest
+		if len(snap.Settings) > 0 {
+			for _, sec := range snap.Settings {
 				secCopy := sec
 				if secCopy.Plugin == "" {
-					secCopy.Plugin = p.Manifest.Metadata.Name
+					secCopy.Plugin = manifest.Metadata.Name
 				}
 				sections = append(sections, secCopy)
 			}
-		} else if p.Manifest.HasCapability(CapabilitySettings) && len(p.Manifest.Spec.Settings) > 0 {
-			for _, sec := range p.Manifest.Spec.Settings {
+		} else if manifest.HasCapability(CapabilitySettings) && len(manifest.Spec.Settings) > 0 {
+			for _, sec := range manifest.Spec.Settings {
 				secCopy := sec
 				if secCopy.Plugin == "" {
-					secCopy.Plugin = p.Manifest.Metadata.Name
+					secCopy.Plugin = manifest.Metadata.Name
 				}
 				sections = append(sections, secCopy)
 			}
@@ -781,9 +854,7 @@ func (m *Manager) GetPlugin(name string) *PluginInstance {
 	p, exists := m.plugins[name]
 	if !exists {
 		for _, inst := range m.plugins {
-			if inst.Manifest.Spec.ProcessName == name ||
-				inst.Manifest.Metadata.Name == strings.TrimPrefix(name, "m3tal-") ||
-				"m3tal-"+inst.Manifest.Metadata.Name == name {
+			if inst.MatchesName(name) {
 				p = inst
 				break
 			}
@@ -799,9 +870,7 @@ func (m *Manager) StartPlugin(ctx context.Context, name string) error {
 	p, exists := m.plugins[name]
 	if !exists {
 		for _, inst := range m.plugins {
-			if inst.Manifest.Spec.ProcessName == name ||
-				inst.Manifest.Metadata.Name == strings.TrimPrefix(name, "m3tal-") ||
-				"m3tal-"+inst.Manifest.Metadata.Name == name {
+			if inst.MatchesName(name) {
 				p = inst
 				exists = true
 				break
@@ -817,9 +886,7 @@ func (m *Manager) StartPlugin(ctx context.Context, name string) error {
 			p, exists = m.plugins[name]
 			if !exists {
 				for _, inst := range m.plugins {
-					if inst.Manifest.Spec.ProcessName == name ||
-						inst.Manifest.Metadata.Name == strings.TrimPrefix(name, "m3tal-") ||
-						"m3tal-"+inst.Manifest.Metadata.Name == name {
+					if inst.MatchesName(name) {
 						p = inst
 						exists = true
 						break
@@ -833,7 +900,7 @@ func (m *Manager) StartPlugin(ctx context.Context, name string) error {
 	if !exists {
 		return fmt.Errorf("plugin %q not found", name)
 	}
-	p.ExplicitlyStopped = false
+	p.SetExplicitlyStopped(false)
 	return p.Start(ctx, m.coreVersion)
 }
 
@@ -843,9 +910,7 @@ func (m *Manager) StopPlugin(name string) error {
 	p, exists := m.plugins[name]
 	if !exists {
 		for _, inst := range m.plugins {
-			if inst.Manifest.Spec.ProcessName == name ||
-				inst.Manifest.Metadata.Name == strings.TrimPrefix(name, "m3tal-") ||
-				"m3tal-"+inst.Manifest.Metadata.Name == name {
+			if inst.MatchesName(name) {
 				p = inst
 				exists = true
 				break
@@ -857,7 +922,7 @@ func (m *Manager) StopPlugin(name string) error {
 	if !exists {
 		return fmt.Errorf("plugin %q not found", name)
 	}
-	p.ExplicitlyStopped = true
+	p.SetExplicitlyStopped(true)
 	return p.Stop()
 }
 

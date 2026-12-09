@@ -40,8 +40,8 @@ jobs:
           echo "$files"
           exit 1
         fi
-    - name: Run Go tests
-      run: go test -v ./...
+    - name: Run Go tests with the race detector
+      run: go test -race -v ./...
     - name: Install nfpm
       run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.41.3
     - name: Build and test nfpm package

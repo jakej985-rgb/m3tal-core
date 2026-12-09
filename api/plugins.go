@@ -64,7 +64,7 @@ func (h *PluginHandlers) ListPlugins(w http.ResponseWriter, r *http.Request) {
 	allInstances := h.Manager.GetAllPlugins()
 	instanceMap := make(map[string]*plugins.PluginInstance)
 	for _, inst := range allInstances {
-		instanceMap[inst.Manifest.Metadata.Name] = inst
+		instanceMap[inst.SnapshotPlugin().Manifest.Metadata.Name] = inst
 	}
 
 	var results []PluginDTO
@@ -84,19 +84,20 @@ func (h *PluginHandlers) ListPlugins(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if inst, found := instanceMap[name]; found {
-			dto.State = inst.State
-			dto.Capabilities = inst.Capabilities
-			dto.Tabs = inst.Tabs
-			dto.Actions = inst.Actions
-			dto.LastError = inst.LastError
-			if len(inst.Widgets) > 0 {
-				dto.Widgets = inst.Widgets
+			snap := inst.SnapshotPlugin()
+			dto.State = snap.State
+			dto.Capabilities = snap.Capabilities
+			dto.Tabs = snap.Tabs
+			dto.Actions = snap.Actions
+			dto.LastError = snap.LastError
+			if len(snap.Widgets) > 0 {
+				dto.Widgets = snap.Widgets
 			}
-			if len(inst.Settings) > 0 {
-				dto.Settings = inst.Settings
+			if len(snap.Settings) > 0 {
+				dto.Settings = snap.Settings
 			}
-			if !inst.LastCollectedAt.IsZero() {
-				dto.LastCollectedAt = inst.LastCollectedAt.Unix()
+			if !snap.LastCollectedAt.IsZero() {
+				dto.LastCollectedAt = snap.LastCollectedAt.Unix()
 			}
 		}
 
@@ -707,24 +708,12 @@ func (h *PluginHandlers) buildPluginCatalog(ctx context.Context) []CatalogPlugin
 		}
 	}
 
-	// Try reading dynamic catalog.json from m3tal-plugins
+	// Use the first catalog.json that carries a valid signature. Unsigned or
+	// tampered files are logged and skipped, so the built-in catalog remains
+	// the fallback.
 	catalogEntries := defaultCatalogEntries
-	home, _ := os.UserHomeDir()
-	catalogPaths := []string{
-		"/home/m3tal/apps/m3tal-plugins/catalog.json",
-		filepath.Join(home, "apps", "m3tal-plugins", "catalog.json"),
-		"/etc/m3tal/catalog.json",
-		"/usr/share/m3tal/catalog.json",
-	}
-
-	for _, cp := range catalogPaths {
-		if data, err := os.ReadFile(cp); err == nil && len(data) > 0 {
-			var dynamicEntries []CatalogPluginDTO
-			if err := json.Unmarshal(data, &dynamicEntries); err == nil && len(dynamicEntries) > 0 {
-				catalogEntries = dynamicEntries
-				break
-			}
-		}
+	if dynamicEntries, ok := loadPluginCatalogEntries(); ok {
+		catalogEntries = dynamicEntries
 	}
 
 	// Collect all package names to query dynamically from APT keyring
@@ -1197,6 +1186,17 @@ func pathWithinDir(parent, child string) bool {
 	return rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
+// pluginRunning reports whether the named plugin is running or starting. It
+// reads the instance state under the instance lock.
+func (h *PluginHandlers) pluginRunning(name string) bool {
+	existing := h.Manager.GetPlugin(name)
+	if existing == nil {
+		return false
+	}
+	state, _, _ := existing.Snapshot()
+	return state == plugins.StateRunning || state == plugins.StateStarting
+}
+
 // InstallPlugin installs a plugin package via system dpkg (root service) or
 // user profile extraction.
 // POST /api/v2/plugins/{name}/install
@@ -1322,13 +1322,10 @@ func (h *PluginHandlers) InstallPlugin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Gracefully stop plugin subprocess if currently running before updating binary
-	var wasRunning bool
-	if existing := h.Manager.GetPlugin(installName); existing != nil {
-		wasRunning = (existing.State == plugins.StateRunning || existing.State == plugins.StateStarting)
-		if wasRunning {
-			_ = h.Manager.StopPlugin(installName)
-			time.Sleep(100 * time.Millisecond)
-		}
+	wasRunning := h.pluginRunning(installName)
+	if wasRunning {
+		_ = h.Manager.StopPlugin(installName)
+		time.Sleep(100 * time.Millisecond)
 	}
 
 	if req.Method == "system" {
