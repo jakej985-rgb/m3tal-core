@@ -5,17 +5,9 @@ name: Changelog Check
 #
 # Add the `skip-changelog` label to opt out. Use it only for a pull request
 # that has no user-facing effect. The run then passes and says that it skipped.
-#
-# pull_request_target runs the copy of this workflow that is on main, so the
-# check also runs for pull requests from branches that do not have this file.
-# pull_request keeps the check running for the pull request that changes this
-# file itself, because pull_request runs the version from the head branch.
 
 on:
   pull_request:
-    branches: [ main ]
-    types: [ opened, reopened, synchronize, labeled, unlabeled ]
-  pull_request_target:
     branches: [ main ]
     types: [ opened, reopened, synchronize, labeled, unlabeled ]
 
@@ -23,8 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  # Event name in the group: the two events must not cancel each other.
-  group: changelog-check-${{ github.event_name }}-${{ github.event.pull_request.number }}
+  group: changelog-check-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
