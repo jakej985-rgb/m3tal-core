@@ -814,19 +814,21 @@ func (m *Manager) GetAllSettings() []PluginSettingSection {
 
 	var sections []PluginSettingSection
 	for _, p := range m.plugins {
-		if len(p.Settings) > 0 {
-			for _, sec := range p.Settings {
+		snap := p.SnapshotPlugin()
+		manifest := snap.Manifest
+		if len(snap.Settings) > 0 {
+			for _, sec := range snap.Settings {
 				secCopy := sec
 				if secCopy.Plugin == "" {
-					secCopy.Plugin = p.Manifest.Metadata.Name
+					secCopy.Plugin = manifest.Metadata.Name
 				}
 				sections = append(sections, secCopy)
 			}
-		} else if p.Manifest.HasCapability(CapabilitySettings) && len(p.Manifest.Spec.Settings) > 0 {
-			for _, sec := range p.Manifest.Spec.Settings {
+		} else if manifest.HasCapability(CapabilitySettings) && len(manifest.Spec.Settings) > 0 {
+			for _, sec := range manifest.Spec.Settings {
 				secCopy := sec
 				if secCopy.Plugin == "" {
-					secCopy.Plugin = p.Manifest.Metadata.Name
+					secCopy.Plugin = manifest.Metadata.Name
 				}
 				sections = append(sections, secCopy)
 			}
