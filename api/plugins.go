@@ -64,7 +64,7 @@ func (h *PluginHandlers) ListPlugins(w http.ResponseWriter, r *http.Request) {
 	allInstances := h.Manager.GetAllPlugins()
 	instanceMap := make(map[string]*plugins.PluginInstance)
 	for _, inst := range allInstances {
-		instanceMap[inst.Manifest.Metadata.Name] = inst
+		instanceMap[inst.SnapshotPlugin().Manifest.Metadata.Name] = inst
 	}
 
 	var results []PluginDTO
@@ -1186,6 +1186,17 @@ func pathWithinDir(parent, child string) bool {
 	return rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
+// pluginRunning reports whether the named plugin is running or starting. It
+// reads the instance state under the instance lock.
+func (h *PluginHandlers) pluginRunning(name string) bool {
+	existing := h.Manager.GetPlugin(name)
+	if existing == nil {
+		return false
+	}
+	state, _, _ := existing.Snapshot()
+	return state == plugins.StateRunning || state == plugins.StateStarting
+}
+
 // InstallPlugin installs a plugin package via system dpkg (root service) or
 // user profile extraction.
 // POST /api/v2/plugins/{name}/install
@@ -1311,13 +1322,10 @@ func (h *PluginHandlers) InstallPlugin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Gracefully stop plugin subprocess if currently running before updating binary
-	var wasRunning bool
-	if existing := h.Manager.GetPlugin(installName); existing != nil {
-		wasRunning = (existing.State == plugins.StateRunning || existing.State == plugins.StateStarting)
-		if wasRunning {
-			_ = h.Manager.StopPlugin(installName)
-			time.Sleep(100 * time.Millisecond)
-		}
+	wasRunning := h.pluginRunning(installName)
+	if wasRunning {
+		_ = h.Manager.StopPlugin(installName)
+		time.Sleep(100 * time.Millisecond)
 	}
 
 	if req.Method == "system" {

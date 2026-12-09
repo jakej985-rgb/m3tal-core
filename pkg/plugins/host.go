@@ -138,6 +138,17 @@ func (p *PluginInstance) Snapshot() (PluginState, bool, string) {
 	return p.State, p.ExplicitlyStopped, p.LastError
 }
 
+// MatchesName reports whether the plugin answers to name: its manifest name,
+// its process name, or the m3tal- prefixed form of either. It reads the
+// manifest under the instance lock.
+func (p *PluginInstance) MatchesName(name string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.Manifest.Spec.ProcessName == name ||
+		p.Manifest.Metadata.Name == strings.TrimPrefix(name, "m3tal-") ||
+		"m3tal-"+p.Manifest.Metadata.Name == name
+}
+
 // ReplaceManifest swaps in a newly discovered manifest for an idle plugin.
 func (p *PluginInstance) ReplaceManifest(manifest PluginManifest) {
 	p.mu.Lock()
@@ -843,9 +854,7 @@ func (m *Manager) GetPlugin(name string) *PluginInstance {
 	p, exists := m.plugins[name]
 	if !exists {
 		for _, inst := range m.plugins {
-			if inst.Manifest.Spec.ProcessName == name ||
-				inst.Manifest.Metadata.Name == strings.TrimPrefix(name, "m3tal-") ||
-				"m3tal-"+inst.Manifest.Metadata.Name == name {
+			if inst.MatchesName(name) {
 				p = inst
 				break
 			}
@@ -861,9 +870,7 @@ func (m *Manager) StartPlugin(ctx context.Context, name string) error {
 	p, exists := m.plugins[name]
 	if !exists {
 		for _, inst := range m.plugins {
-			if inst.Manifest.Spec.ProcessName == name ||
-				inst.Manifest.Metadata.Name == strings.TrimPrefix(name, "m3tal-") ||
-				"m3tal-"+inst.Manifest.Metadata.Name == name {
+			if inst.MatchesName(name) {
 				p = inst
 				exists = true
 				break
@@ -879,9 +886,7 @@ func (m *Manager) StartPlugin(ctx context.Context, name string) error {
 			p, exists = m.plugins[name]
 			if !exists {
 				for _, inst := range m.plugins {
-					if inst.Manifest.Spec.ProcessName == name ||
-						inst.Manifest.Metadata.Name == strings.TrimPrefix(name, "m3tal-") ||
-						"m3tal-"+inst.Manifest.Metadata.Name == name {
+					if inst.MatchesName(name) {
 						p = inst
 						exists = true
 						break
@@ -905,9 +910,7 @@ func (m *Manager) StopPlugin(name string) error {
 	p, exists := m.plugins[name]
 	if !exists {
 		for _, inst := range m.plugins {
-			if inst.Manifest.Spec.ProcessName == name ||
-				inst.Manifest.Metadata.Name == strings.TrimPrefix(name, "m3tal-") ||
-				"m3tal-"+inst.Manifest.Metadata.Name == name {
+			if inst.MatchesName(name) {
 				p = inst
 				exists = true
 				break

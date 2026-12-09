@@ -14,8 +14,9 @@ import (
 )
 
 // TestPluginEndpointsWithStartStop calls the plugin list and tabs endpoints
-// while a plugin starts and stops. The race detector fails this test if either
-// endpoint reads plugin instance state without the instance lock.
+// while a plugin starts, stops and is rediscovered. The race detector fails
+// this test if an endpoint reads plugin instance state without the instance
+// lock.
 func TestPluginEndpointsWithStartStop(t *testing.T) {
 	dir := t.TempDir()
 	pluginDir := filepath.Join(dir, "race-plugin")
@@ -43,8 +44,8 @@ func TestPluginEndpointsWithStartStop(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	// Keep starting and stopping the plugin for the whole request loop, so the
-	// endpoint reads and the state writes overlap.
+	// Keep starting, stopping and rediscovering the plugin for the whole
+	// request loop, so the endpoint reads and the state writes overlap.
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -53,6 +54,8 @@ func TestPluginEndpointsWithStartStop(t *testing.T) {
 			time.Sleep(5 * time.Millisecond)
 			_ = mgr.StopPlugin("race-plugin")
 			time.Sleep(5 * time.Millisecond)
+			// Discovery replaces the manifest of a stopped plugin.
+			_, _ = mgr.Discover()
 		}
 	}()
 
@@ -78,6 +81,10 @@ func TestPluginEndpointsWithStartStop(t *testing.T) {
 			}
 			requests++
 		}
-		time.Sleep(200 * time.Microsecond)
+
+		// Same lookup the collect and action handlers make, and the same
+		// running check InstallPlugin makes: GetPlugin matches the manifest,
+		// then reads the instance state.
+		_ = h.pluginRunning("race-plugin")
 	}
 }
