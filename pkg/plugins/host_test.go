@@ -341,37 +341,39 @@ spec:
 	for i := 0; i < 20; i++ {
 		time.Sleep(25 * time.Millisecond)
 		p = mgr.GetPlugin("auto-plugin")
-		if p != nil && p.State == StateRunning {
-			break
+		if p != nil {
+			if state, _, _ := p.Snapshot(); state == StateRunning {
+				break
+			}
 		}
 	}
 
 	if p == nil {
 		t.Fatalf("auto-plugin was not sensed by auto-discovery")
 	}
-	if p.State != StateRunning {
-		t.Fatalf("expected auto-plugin to auto-start, got state=%s (error: %s)", p.State, p.LastError)
+	if state, _, lastErr := p.Snapshot(); state != StateRunning {
+		t.Fatalf("expected auto-plugin to auto-start, got state=%s (error: %s)", state, lastErr)
 	}
 
 	// Test explicit stop: should stay stopped and not be auto-restarted
 	if err := mgr.StopPlugin("auto-plugin"); err != nil {
 		t.Fatalf("failed to stop plugin: %v", err)
 	}
-	if p.State != StateStopped {
-		t.Fatalf("expected state stopped, got %s", p.State)
+	if state, _, _ := p.Snapshot(); state != StateStopped {
+		t.Fatalf("expected state stopped, got %s", state)
 	}
 
 	time.Sleep(150 * time.Millisecond)
-	if p.State != StateStopped {
-		t.Fatalf("expected explicitly stopped plugin to remain stopped, got %s", p.State)
+	if state, _, _ := p.Snapshot(); state != StateStopped {
+		t.Fatalf("expected explicitly stopped plugin to remain stopped, got %s", state)
 	}
 
 	// Test explicit start: should start and clear ExplicitlyStopped
 	if err := mgr.StartPlugin(ctx, "auto-plugin"); err != nil {
 		t.Fatalf("failed to restart plugin: %v", err)
 	}
-	if p.State != StateRunning {
-		t.Fatalf("expected state running after explicit start, got %s", p.State)
+	if state, _, _ := p.Snapshot(); state != StateRunning {
+		t.Fatalf("expected state running after explicit start, got %s", state)
 	}
 }
 
