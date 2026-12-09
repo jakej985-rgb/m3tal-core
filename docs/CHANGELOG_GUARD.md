@@ -40,6 +40,16 @@ run posts a notice that it skipped.
 Only users with write or triage access can add labels. Remove the label to make
 the check run again.
 
+## If the check stays Expected
+
+A pull request can show `changelog` as "Expected" with no run, when no run has
+started for its latest commit. This happens to pull requests that were already
+open when the workflow or the required rule was added.
+
+To start a run, push a commit to the branch, or use the "Update branch" button
+to bring in `main`. Either action triggers the workflow, and the check then
+reports.
+
 ## Where it lives
 
 - `scripts/check_changelog.py` compares the merge base of the pull request with
