@@ -29,6 +29,28 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 - Plugin manifests may set `spec.autostart: false` to opt out of automatic startup (global `M3TAL_PLUGINS_AUTOSTART=0` also disables it).
 - Plugin manifest `spec.command` and UI wildcard paths are validated before filesystem/exec use.
 
+## [0.25.5] - 2026-12-09
+
+### Overview & Release Highlights
+Release v0.25.5 delivers updates across 3 commits, providing system orchestration primitives, Debian distribution, and ecosystem automation.
+
+### 📦 Packaging & Debian Distribution
+- **fix: install the package the plugin card asks for** (`a3389081`):
+  - *What Changed*: Resolve system and user installs from the requested mode or package instead of the parent card, so the Node card cannot install the Mesh viewer .deb, and keep the root-gated system path testable without root.  Build the GUI install target once from the active mode, so the install name, package, archive, version and request all point at the mode package (e.g. mesh-node) instead of the card name. Match installed plugins by their mode package so an installed mesh-node gets its own update.  Retire the mesh cluster mode from the GUI fallback, the catalog generator and the docs, share pathWithinDir in validate, extend the catalog tests, and run the GUI install-target test in the deb CI job.  🤖 Generated with Codebuff Co-Authored-By: Codebuff <noreply@codebuff.com>
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+
+### 🐛 Bug Fixes & Stability
+- **Merge pull request #152 from jakej985-rgb/fix/node-card-system-install** (`eaf54438`):
+  - *What Changed*: fix: install the package the plugin card asks for
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+
+### 🛠️ Developer Toolchains & CI/CD
+- **ci: update GitHub Actions to Node 24 versions** (`6cdbf274`):
+  - *What Changed*: Bump checkout to v7.0.1, setup-node to v7.2.0 and setup-go to v7.1.0. These versions run on Node 24, so the Node 20 deprecation warnings are gone. Remove the FORCE_JAVASCRIPT_ACTIONS_TO_NODE24 override.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+
+---
+
 ## [0.25.4] - 2026-12-02
 
 ### Overview & Release Highlights
