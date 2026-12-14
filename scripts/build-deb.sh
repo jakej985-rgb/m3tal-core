@@ -60,8 +60,8 @@ case "$PACKAGER" in
         install -m 644 VERSION "$STAGE_DIR/usr/share/m3tal/VERSION"
         install -m 644 packaging/m3tal-api.service "$STAGE_DIR/lib/systemd/system/m3tal-api.service"
         install -m 644 packaging/m3tal.desktop "$STAGE_DIR/usr/share/applications/m3tal.desktop"
-        install -m 644 docs/goback_logo.svg "$STAGE_DIR/usr/share/icons/hicolor/scalable/apps/m3tal.svg"
-        install -m 644 docs/goback_logo.svg "$STAGE_DIR/usr/share/pixmaps/m3tal.svg"
+        install -m 644 docs/m3tal_logo.svg "$STAGE_DIR/usr/share/icons/hicolor/scalable/apps/m3tal.svg"
+        install -m 644 docs/m3tal_logo.svg "$STAGE_DIR/usr/share/pixmaps/m3tal.svg"
 
         cat > "$STAGE_DIR/DEBIAN/control" <<EOF
 Package: m3tal
