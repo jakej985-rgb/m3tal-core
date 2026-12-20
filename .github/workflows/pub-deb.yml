@@ -67,6 +67,8 @@ jobs:
                   if git ls-remote --exit-code --heads origin "refs/heads/${BUMP_BRANCH}" >/dev/null 2>&1; then
                     BUMP_BRANCH="release/${TAG}-${GITHUB_RUN_ID}"
                   fi
+                  # Drop [skip ci] so the required changelog check actually runs on the bump PR.
+                  git commit --amend -m "chore(release): bump version to ${TAG}"
                   git push origin "HEAD:refs/heads/${BUMP_BRANCH}"
                   PR_ARGS=(
                     --base main

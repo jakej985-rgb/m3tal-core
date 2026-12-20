@@ -107,11 +107,11 @@ def generate_draft(version, start_ref, end_ref="HEAD"):
 
     lines = []
     lines.append(f"## [{clean_version}] - {today}\n")
-    lines.append("### Overview & Release Highlights")
     if commits:
-        lines.append(f"Release v{clean_version} delivers updates across {len(commits)} commits, providing system orchestration primitives, Debian distribution, and ecosystem automation.\n")
+        noun = "commit" if len(commits) == 1 else "commits"
+        lines.append(f"Release v{clean_version} includes {len(commits)} {noun}.\n")
     else:
-        lines.append(f"Release v{clean_version} establishing the core system baseline and package distribution.\n")
+        lines.append(f"Release v{clean_version}.\n")
 
     section_titles = {
         "Features": "🚀 New Features & Capabilities",
@@ -128,13 +128,11 @@ def generate_draft(version, start_ref, end_ref="HEAD"):
         if groups[key]:
             lines.append(f"### {title}")
             for c in groups[key]:
-                lines.append(f"- **{c['subject']}** (`{c['sha']}`):")
                 body_desc = c['body'].replace("\n", " ").strip() if c['body'] else ""
                 if body_desc:
-                    lines.append(f"  - *What Changed*: {body_desc}")
+                    lines.append(f"- **{c['subject']}** (`{c['sha']}`): {body_desc}")
                 else:
-                    lines.append(f"  - *What Changed*: Implemented changes described in commit.")
-                lines.append(f"  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.")
+                    lines.append(f"- **{c['subject']}** (`{c['sha']}`)")
             lines.append("")
 
     return "\n".join(lines).strip()
@@ -236,21 +234,45 @@ def calculate_next_version(current_semver, bump_type="auto", commits=None):
     return next_semver, bump_type
 
 
+def promote_unreleased_notes(new_entry, unreleased_body):
+    """Insert real [Unreleased] subsections directly below the new version header."""
+    cleaned = re.sub(r"\n?---\s*$", "", unreleased_body.strip()).strip()
+    if not cleaned:
+        return new_entry
+    parts = new_entry.split("\n", 1)
+    header = parts[0]
+    rest = parts[1].lstrip("\n") if len(parts) > 1 else ""
+    if rest:
+        return f"{header}\n\n{cleaned}\n\n{rest}"
+    return f"{header}\n\n{cleaned}"
+
+
 def prepend_to_changelog(new_entry):
     if not os.path.exists(CHANGELOG_PATH):
+        header = "# Changelog\n\nAll notable changes to M3tal Core will be documented in this file.\n\n"
         with open(CHANGELOG_PATH, "w", encoding="utf-8") as f:
-            f.write("# Changelog\n\nAll notable changes to M3tal Core will be documented in this file.\n\n" + new_entry + "\n")
+            f.write(header + new_entry + "\n")
         return True
 
     with open(CHANGELOG_PATH, "r", encoding="utf-8") as f:
         content = f.read()
 
-    match = re.search(r"(## \[[0-9].*?\])", content)
-    if match:
-        idx = match.start()
-        updated = content[:idx] + new_entry + "\n\n---\n\n" + content[idx:]
+    unreleased_re = r"(^## \[Unreleased\][^\n]*\n)(.*?)(?=^## \[v?[0-9]|\Z)"
+    unreleased_match = re.search(unreleased_re, content, re.MULTILINE | re.DOTALL)
+    if unreleased_match:
+        unreleased_body = unreleased_match.group(2)
+        promoted = promote_unreleased_notes(new_entry, unreleased_body)
+        prefix = content[:unreleased_match.start()]
+        after = content[unreleased_match.end():].lstrip("\n")
+        separator = "\n\n---\n\n" + after if after else "\n"
+        updated = prefix + unreleased_match.group(1) + "\n" + promoted + separator
     else:
-        updated = content.strip() + "\n\n" + new_entry + "\n"
+        match = re.search(r"(## \[v?[0-9].*?\])", content)
+        if match:
+            idx = match.start()
+            updated = content[:idx] + new_entry + "\n\n---\n\n" + content[idx:]
+        else:
+            updated = content.strip() + "\n\n" + new_entry + "\n"
 
     with open(CHANGELOG_PATH, "w", encoding="utf-8") as f:
         f.write(updated)
