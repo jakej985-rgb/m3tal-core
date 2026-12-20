@@ -1,7 +1,6 @@
 package system
 
 import (
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -47,10 +46,10 @@ func getNvidiaGPUStats() (gpuStatsResult, bool) {
 		return gpuStatsResult{}, false
 	}
 	var res gpuStatsResult
-	_, _ = fmt.Sscanf(parts[0], "%f", &res.usage)
-	_, _ = fmt.Sscanf(parts[1], "%f", &res.temp)
-	_, _ = fmt.Sscanf(parts[2], "%f", &res.memUsed)
-	_, _ = fmt.Sscanf(parts[3], "%f", &res.memTotal)
+	res.usage = parseFloatField(parts[0])
+	res.temp = parseFloatField(parts[1])
+	res.memUsed = parseFloatField(parts[2])
+	res.memTotal = parseFloatField(parts[3])
 	res.model = strings.TrimSpace(parts[4])
 	if res.model == "" {
 		res.model = "NVIDIA GPU"
@@ -208,6 +207,14 @@ func readTrimmed(path string) string {
 	return strings.TrimSpace(string(data))
 }
 
+func parseFloatField(s string) float64 {
+	v, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
+	if err != nil {
+		return 0
+	}
+	return v
+}
+
 func readFloatFile(path string) (float64, bool) {
 	s := readTrimmed(path)
 	if s == "" {
@@ -221,12 +228,12 @@ func readFloatFile(path string) (float64, bool) {
 }
 
 func readUEValue(path, key string) string {
-	data, err := os.ReadFile(path)
-	if err != nil {
+	content := readTrimmed(path)
+	if content == "" {
 		return ""
 	}
 	prefix := key + "="
-	for _, line := range strings.Split(string(data), "\n") {
+	for _, line := range strings.Split(content, "\n") {
 		if strings.HasPrefix(line, prefix) {
 			return strings.TrimSpace(strings.TrimPrefix(line, prefix))
 		}
