@@ -121,20 +121,22 @@ export default function Settings() {
   const loadApiKeys = useCallback(async () => {
     try {
       const res = await api.getApiKeys();
-      if (res?.status === 'success' && Array.isArray(res.data)) {
-        setApiKeys(res.data);
-        const defaultKey = res.data.find((k) => k.name === 'Default Key' && k.direction !== 'remote') || res.data.find((k) => k.direction === 'local');
-        if (defaultKey?.token) {
-          setCoreConfig((prev) => {
-            if (!prev.api_token || prev.api_token === 'change_me_api_token') {
-              return { ...prev, api_token: defaultKey.token };
-            }
-            return prev;
-          });
-          if (!getToken() || getToken() === 'change_me_api_token') {
-            setToken(defaultKey.token);
-          }
-        }
+      if (res?.status !== 'success' || !Array.isArray(res.data)) return;
+      setApiKeys(res.data);
+
+      const defaultKey =
+        res.data.find((k) => k.name === 'Default Key' && k.direction !== 'remote') ||
+        res.data.find((k) => k.direction === 'local');
+      if (!defaultKey?.token) return;
+
+      setCoreConfig((prev) =>
+        !prev.api_token || prev.api_token === 'change_me_api_token'
+          ? { ...prev, api_token: defaultKey.token }
+          : prev
+      );
+      const currentToken = getToken();
+      if (!currentToken || currentToken === 'change_me_api_token') {
+        setToken(defaultKey.token);
       }
     } catch (err) {
       console.error('Failed to load API keys:', err);

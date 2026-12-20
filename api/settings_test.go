@@ -127,7 +127,11 @@ func TestGetAllSettings_WithStore(t *testing.T) {
 		t.Fatal("expected core.api_token to be populated from store, got empty string")
 	}
 	if resp.Data.Core.APIToken != db.GetPrimaryAPIKey() {
-		t.Fatalf("expected core.api_token to match store primary key %q, got %q", db.GetPrimaryAPIKey(), resp.Data.Core.APIToken)
+		t.Fatalf(
+			"expected core.api_token to match store primary key %q, got %q",
+			db.GetPrimaryAPIKey(),
+			resp.Data.Core.APIToken,
+		)
 	}
 }
 
@@ -141,46 +145,47 @@ func TestGetAllSettings_APITokenRequiresKeysManage(t *testing.T) {
 
 	mgr := plugins.NewManager("v0.18.0")
 	h := NewPluginHandlers(mgr, db)
+	primaryKey := db.GetPrimaryAPIKey()
 
-	readOnly := &state.APIKeyRecord{Permissions: []string{state.ScopeSystemRead}}
-	req := httptest.NewRequest("GET", "/api/v2/settings", nil)
-	req = req.WithContext(context.WithValue(req.Context(), apiKeyContextKey{}, readOnly))
-	w := httptest.NewRecorder()
-	h.GetAllSettings(w, req)
-
-	if w.Code != http.StatusOK {
-		t.Fatalf("expected status 200, got %d", w.Code)
-	}
-	var readResp struct {
-		Data struct {
-			Core CoreSettings `json:"core"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal(w.Body.Bytes(), &readResp); err != nil {
-		t.Fatalf("failed to decode read-only response: %v", err)
-	}
-	if readResp.Data.Core.APIToken != "" {
-		t.Fatalf("expected empty api_token for system:read caller, got %q", readResp.Data.Core.APIToken)
+	tests := []struct {
+		name        string
+		permissions []string
+		wantToken   string
+	}{
+		{
+			name:        "system:read denied",
+			permissions: []string{state.ScopeSystemRead},
+			wantToken:   "",
+		},
+		{
+			name:        "keys:manage allowed",
+			permissions: []string{state.ScopeKeysManage},
+			wantToken:   primaryKey,
+		},
 	}
 
-	admin := &state.APIKeyRecord{Permissions: []string{state.ScopeKeysManage}}
-	req = httptest.NewRequest("GET", "/api/v2/settings", nil)
-	req = req.WithContext(context.WithValue(req.Context(), apiKeyContextKey{}, admin))
-	w = httptest.NewRecorder()
-	h.GetAllSettings(w, req)
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := &state.APIKeyRecord{Permissions: tc.permissions}
+			req := httptest.NewRequest("GET", "/api/v2/settings", nil)
+			req = req.WithContext(context.WithValue(req.Context(), apiKeyContextKey{}, rec))
+			w := httptest.NewRecorder()
+			h.GetAllSettings(w, req)
 
-	if w.Code != http.StatusOK {
-		t.Fatalf("expected status 200, got %d", w.Code)
-	}
-	var adminResp struct {
-		Data struct {
-			Core CoreSettings `json:"core"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal(w.Body.Bytes(), &adminResp); err != nil {
-		t.Fatalf("failed to decode admin response: %v", err)
-	}
-	if adminResp.Data.Core.APIToken != db.GetPrimaryAPIKey() {
-		t.Fatalf("expected api_token %q for keys:manage caller, got %q", db.GetPrimaryAPIKey(), adminResp.Data.Core.APIToken)
+			if w.Code != http.StatusOK {
+				t.Fatalf("expected status 200, got %d", w.Code)
+			}
+			var resp struct {
+				Data struct {
+					Core CoreSettings `json:"core"`
+				} `json:"data"`
+			}
+			if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+				t.Fatalf("failed to decode response: %v", err)
+			}
+			if resp.Data.Core.APIToken != tc.wantToken {
+				t.Fatalf("expected api_token %q, got %q", tc.wantToken, resp.Data.Core.APIToken)
+			}
+		})
 	}
 }
