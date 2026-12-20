@@ -257,7 +257,7 @@ def prepend_to_changelog(new_entry):
     with open(CHANGELOG_PATH, "r", encoding="utf-8") as f:
         content = f.read()
 
-    unreleased_re = r"(^## \[Unreleased\][^\n]*\n)(.*?)(?=^## \[[0-9]|\Z)"
+    unreleased_re = r"(^## \[Unreleased\][^\n]*\n)(.*?)(?=^## \[v?[0-9]|\Z)"
     unreleased_match = re.search(unreleased_re, content, re.MULTILINE | re.DOTALL)
     if unreleased_match:
         unreleased_body = unreleased_match.group(2)
@@ -267,7 +267,7 @@ def prepend_to_changelog(new_entry):
         separator = "\n\n---\n\n" + after if after else "\n"
         updated = prefix + unreleased_match.group(1) + "\n" + promoted + separator
     else:
-        match = re.search(r"(## \[[0-9].*?\])", content)
+        match = re.search(r"(## \[v?[0-9].*?\])", content)
         if match:
             idx = match.start()
             updated = content[:idx] + new_entry + "\n\n---\n\n" + content[idx:]
