@@ -11,7 +11,6 @@ docker/
 ```
 new
 docker/
-├── godash-compose.yml
 ├── media-compose.yml
 ├── network-compose.yml
 ├── routing-compose.yml

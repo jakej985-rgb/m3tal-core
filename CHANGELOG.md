@@ -9,8 +9,12 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 ### Changed
 
 - Scoped `make test`, `make vet`, and CI Go checks (`scripts/test-go.sh`, `scripts/vet-go.sh`) to this module's own packages, excluding Go code vendored under `gui/node_modules`.
+### Added
+
+- Plugin catalog now discovers plugins automatically from `m3tal-plugins/*/plugin.yaml` manifests and the APT `m3tal-plugin-*` index, so new plugins appear on the Plugins page without a hardcoded list; `generate_catalog.py` does the same.
 
 ### Fixed
+- Use the neutral `docs/m3tal_logo.svg` icon path in Debian packaging.
 - Plugin catalog loading verifies `catalog.json` against a pinned public key; unsigned, tampered, or re-signed-with-another-key files are rejected, logged once per path, and the built-in catalog is used instead.
 - Build the CLI and API for the AMD64 v1 baseline with cgo disabled, and gate Debian releases on package installation and AVX-less API startup checks.
 - Validate plugin names and package/mode parameters against path traversal before filesystem and `dpkg` operations (`api/validate.go`); reject `..`, separators, and oversized names at every `{name}` endpoint.
