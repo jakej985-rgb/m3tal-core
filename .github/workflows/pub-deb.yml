@@ -59,23 +59,22 @@ jobs:
                 # Push the bump commit to a release branch and open/update a PR instead so
                 # merging it triggers a clean build and tag for the bumped version.
                 BUMP_BRANCH="release/${TAG}"
-                echo "::notice::Direct push to main was rejected; opening bump PR from ${BUMP_BRANCH}."
-                git push --force origin "HEAD:refs/heads/${BUMP_BRANCH}"
+                echo "::notice::Direct push to main was rejected; checking bump PR for ${BUMP_BRANCH}."
                 EXISTING_PR=$(gh pr list --head "${BUMP_BRANCH}" --state open --json number --jq '.[0].number // empty' || true)
-                if [ -z "${EXISTING_PR}" ]; then
-                  gh pr create \
-                    --base main \
-                    --head "${BUMP_BRANCH}" \
-                    --title "chore(release): bump version to ${TAG}" \
-                    --body "Automated version bump from \`${HEAD_COMMIT}\` because tag \`${TAG}\` is next. Merge this PR to trigger the \`${TAG}\` build and APT publish." \
-                    --label skip-changelog || \
-                  gh pr create \
-                    --base main \
-                    --head "${BUMP_BRANCH}" \
-                    --title "chore(release): bump version to ${TAG}" \
-                    --body "Automated version bump from \`${HEAD_COMMIT}\` because tag \`${TAG}\` is next. Merge this PR to trigger the \`${TAG}\` build and APT publish."
+                if [ -n "${EXISTING_PR}" ]; then
+                  echo "Release bump PR #${EXISTING_PR} (${BUMP_BRANCH}) is already open."
                 else
-                  echo "Updated existing release bump PR #${EXISTING_PR} (${BUMP_BRANCH})."
+                  if git ls-remote --exit-code --heads origin "refs/heads/${BUMP_BRANCH}" >/dev/null 2>&1; then
+                    BUMP_BRANCH="release/${TAG}-${GITHUB_RUN_ID}"
+                  fi
+                  git push origin "HEAD:refs/heads/${BUMP_BRANCH}"
+                  PR_ARGS=(
+                    --base main
+                    --head "${BUMP_BRANCH}"
+                    --title "chore(release): bump version to ${TAG}"
+                    --body "Automated version bump from \`${HEAD_COMMIT}\` because tag \`${TAG}\` is next. Merge this PR to trigger the \`${TAG}\` build and APT publish."
+                  )
+                  gh pr create "${PR_ARGS[@]}" --label skip-changelog || gh pr create "${PR_ARGS[@]}"
                 fi
                 {
                   echo "### Release bump PR prepared for \`${TAG}\`"
