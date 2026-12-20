@@ -6,6 +6,10 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 
 ## [Unreleased]
 
+### Changed
+
+- Scoped `make test`, `make vet`, and CI Go checks (`scripts/test-go.sh`, `scripts/vet-go.sh`) to this module's own packages, excluding Go code vendored under `gui/node_modules`.
+
 ### Fixed
 - Plugin catalog loading verifies `catalog.json` against a pinned public key; unsigned, tampered, or re-signed-with-another-key files are rejected, logged once per path, and the built-in catalog is used instead.
 - Build the CLI and API for the AMD64 v1 baseline with cgo disabled, and gate Debian releases on package installation and AVX-less API startup checks.
