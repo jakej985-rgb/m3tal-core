@@ -6,6 +6,8 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 
 ## [Unreleased]
 
+## [0.26.2] - 2026-12-20
+
 ### Changed
 
 - Scoped `make test`, `make vet`, and CI Go checks (`scripts/test-go.sh`, `scripts/vet-go.sh`) to this module's own packages, excluding Go code vendored under `gui/node_modules`.
@@ -42,6 +44,16 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 - Plugin install/uninstall no longer accepts sudo passwords over the API: `method: "system"` (alias `"sudo"`) runs `dpkg`/`apt-get` directly since the service executes as root; payloads are re-validated and staged under a private directory so package-manager argv contains only literal paths. `method: "user"` is unchanged.
 - Plugin manifests may set `spec.autostart: false` to opt out of automatic startup (global `M3TAL_PLUGINS_AUTOSTART=0` also disables it).
 - Plugin manifest `spec.command` and UI wildcard paths are validated before filesystem/exec use.
+
+Release v0.26.2 includes 4 commits.
+
+### 🐛 Bug Fixes & Stability
+- **Merge pull request #178 from jakej985-rgb/fix/release-changelog-generator** (`ac87eaee`): fix(scripts): promote [Unreleased] notes and drop changelog boilerplate
+- **fix(scripts): match optional v-prefix in changelog release headings** (`682e728a`)
+- **fix(ci): drop [skip ci] from bump PR commits so changelog runs** (`0c50990c`)
+- **fix(scripts): promote [Unreleased] notes and drop changelog boilerplate** (`e9464305`)
+
+---
 
 ## [0.26.1] - 2026-12-20
 
