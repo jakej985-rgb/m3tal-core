@@ -43,6 +43,170 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 - Plugin manifests may set `spec.autostart: false` to opt out of automatic startup (global `M3TAL_PLUGINS_AUTOSTART=0` also disables it).
 - Plugin manifest `spec.command` and UI wildcard paths are validated before filesystem/exec use.
 
+## [0.26.0] - 2026-12-20
+
+### Overview & Release Highlights
+Release v0.26.0 delivers updates across 47 commits, providing system orchestration primitives, Debian distribution, and ecosystem automation.
+
+### 🚀 New Features & Capabilities
+- **refactor(system): parse GPU floats directly and reuse readTrimmed** (`85f09299`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **chore: apply changelog entry for PR 167** (`d32e62ad`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+
+### ⚠️ Breaking Changes & Migrations
+- **Merge pull request #150 from jakej985-rgb/codex/remove-mesh-cluster-mode** (`1932c751`):
+  - *What Changed*: fix(catalog): remove retired mesh cluster mode
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **fix(catalog): remove retired mesh cluster mode** (`2b8f6646`):
+  - *What Changed*: Remove the cluster variant from the embedded catalog and plugin UI, route the mesh alias to m3tal-plugin-mesh, and keep Node installs on their own package.  🤖 Generated with Codebuff Co-Authored-By: Codebuff <noreply@codebuff.com>
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **fix(catalog): remove mesh cluster mode from generator and docs** (`6ad88432`):
+  - *What Changed*: Drop the retired cluster variant from the catalog generator, update the validation fixture, and remove the current documentation references. The embedded catalog and GUI changes follow separately.  🤖 Generated with Codebuff Co-Authored-By: Codebuff <noreply@codebuff.com>
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+
+### 🏗️ Architecture & Core System Primitives
+- **Merge pull request #171 from jakej985-rgb/feat/settings-api-token** (`042e74c2`):
+  - *What Changed*: feat(settings): expose primary API token from store in settings
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **Merge branch 'main' into feat/settings-api-token** (`205dcee0`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **Merge pull request #169 from jakej985-rgb/feat/dynamic-plugin-catalog** (`34b19fd9`):
+  - *What Changed*: feat(plugins): discover catalog from plugin.yaml manifests and APT index
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **feat(plugins): discover catalog from plugin.yaml manifests and APT index** (`727f6e05`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **Merge pull request #168 from jakej985-rgb/docs/update-m3tal-core-example-version** (`ec73370e`):
+  - *What Changed*: docs: update stale m3tal-core core_version examples to 0.25.8
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **feat(settings): expose primary API token from store in settings** (`27c34994`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **docs: update stale m3tal-core core_version examples to 0.25.8** (`78b19bd2`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **chore: trigger-core-example-update helper workflow** (`7702b397`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+
+### 🎨 Web GUI & Dashboard
+- **docs: link the changelog guard from the development guide (#164)** (`cdfae152`):
+  - *What Changed*: docs: link the changelog guard from the development guide
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **docs: link the changelog guard from the development guide** (`ba956aeb`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+
+### 📦 Packaging & Debian Distribution
+- **Merge pull request #167 from jakej985-rgb/chore/neutral-package-icon** (`8a697c22`):
+  - *What Changed*: * chore(packaging): use a neutral name for the package icon  Rename docs/goback_logo.svg to docs/m3tal_logo.svg, update the reference in scripts/build-deb.sh and packaging/nfpm.yaml, and drop godash-compose.yml from the archived repo layout note.  * chore: apply changelog entry for PR 167  * docs(changelog): note neutral package icon path  * ci: rerun pull request checks  ---------  Co-authored-by: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **chore(ci): scope go test and vet scripts to module packages** (`fbf6f335`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **docs(changelog): note neutral package icon path** (`509ba1b5`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **chore(packaging): use a neutral name for the package icon** (`2f5c6d5c`):
+  - *What Changed*: Rename docs/goback_logo.svg to docs/m3tal_logo.svg, update the reference in scripts/build-deb.sh and packaging/nfpm.yaml, and drop godash-compose.yml from the archived repo layout note.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+
+### 🐛 Bug Fixes & Stability
+- **Merge pull request #173 from jakej985-rgb/fix/gpu-telemetry-and-cpu-cores** (`b889b764`):
+  - *What Changed*: fix(system): fix GPU temp formatting, CPU core count, and AMD GPU detection
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **fix(system): fix GPU temp formatting, CPU core count, and AMD GPU detection** (`101abbf2`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **fix(settings): restore changelog entries and clean up review slop** (`9ad37207`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **fix(settings): gate api_token exposure behind keys:manage scope** (`c1fd2ffb`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **fix(scripts): guard cd with || exit 1** (`c48dd83f`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **fix(plugins): address PR #169 review findings and add discovery tests** (`ac3db146`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **fix: restore command reference text and generator mode** (`6ef15c40`):
+  - *What Changed*: Restore the two accidentally corrupted lines in the command reference and keep the catalog generator executable, matching main's file mode.  🤖 Generated with Codebuff Co-Authored-By: Codebuff <noreply@codebuff.com>
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **chore: apply mesh-cluster removal patch (fix gzip step)** (`6db8a9a1`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **chore: apply mesh-cluster removal patch** (`97ba1f86`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+
+### 🛠️ Developer Toolchains & CI/CD
+- **refactor(settings): deduplicate test helpers and flatten loadAllSettings** (`b2e7e860`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **Merge pull request #170 from jakej985-rgb/chore/go-test-vet-scripts** (`249d1779`):
+  - *What Changed*: chore(ci): scope go test and vet scripts to module packages
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **Merge branch 'main' into chore/go-test-vet-scripts** (`7387dc25`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **docs(changelog): document scoped Go test and vet scripts** (`6c10051d`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **Merge pull request #172 from jakej985-rgb/ci/add-m3tal-review** (`6bd1b72e`):
+  - *What Changed*: ci: add m3tal-review PR review workflow
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **ci: add m3tal-review PR review workflow** (`8ffec0d3`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **ci: rerun pull request checks** (`df4f187e`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **ci: run the changelog check once per pull request (#161)** (`1e4be568`):
+  - *What Changed*: Drop the pull_request_target trigger. The pull_request run already reports the check for old branches.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **ci: run the changelog check once per pull request** (`325cd109`):
+  - *What Changed*: Drop the pull_request_target trigger. The old-branch test showed the pull_request run already reports the check, so the second trigger only made a duplicate run.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **ci: allow a skip-changelog label to opt out of the guard (#159)** (`9e864137`):
+  - *What Changed*: The label suits a pull request with no user-facing effect. Label adds and removals re-run the check.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **ci: run the changelog check for old branches that lack the workflow (#158)** (`90d64de7`):
+  - *What Changed*: Add pull_request_target so the check runs from the copy on main. Old branches without the workflow file now report the required check.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **ci: let a skip-changelog label opt out of the guard** (`54b32f35`):
+  - *What Changed*: The label suits a pull request with no user-facing effect. The run then passes and posts a notice that it skipped. Label adds and removals re-run the check, so a wrong label can be taken off.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **ci: run the changelog check from the base branch too** (`1a2e06bd`):
+  - *What Changed*: pull_request_target reads the workflow on main, so a pull request from an old branch without the workflow file still reports the required changelog check. pull_request stays, so this file's own pull request gets the check.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **ci: fail PRs that change user-facing code without a changelog bullet (#156)** (`691f3adc`):
+  - *What Changed*: Add the changelog guard script and workflow. Docs, tests, agent notes, workflow metadata and release scripts are exempt.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **ci: fail PRs that change user-facing code without a changelog bullet** (`b62a37d0`):
+  - *What Changed*: Add scripts/check_changelog.py and a Changelog Check workflow. The check diffs the pull request against its merge base and fails when user-facing files change without a new [Unreleased] bullet in CHANGELOG.md. Docs, tests, agent notes, workflow metadata and release scripts are ignored.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+
+### 📚 Documentation & Specifications
+- **docs: say how to start the changelog check when it stays Expected (#166)** (`69eaef79`):
+  - *What Changed*: docs: say how to start the changelog check when it stays Expected
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **docs: say how to start the changelog check when it stays Expected** (`a1be9202`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **docs: explain the changelog guard and the skip-changelog label (#163)** (`c5c436d4`):
+  - *What Changed*: docs: explain the changelog guard and the skip-changelog label
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+- **docs: explain the changelog guard and the skip-changelog label** (`292be5b4`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+
+---
+
 ## [0.25.8] - 2026-12-09
 
 ### Overview & Release Highlights

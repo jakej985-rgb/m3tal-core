@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   build-and-deploy-deb:
@@ -25,11 +26,14 @@ jobs:
 
       - name: Ensure Unique Version
         id: check_version
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
         run: |
           git fetch --tags
           RAW_VERSION=$(cat VERSION 2>/dev/null || echo "0.1.0")
           CLEAN_VERSION=$(echo "$RAW_VERSION" | sed 's/^v//')
           TAG="v${CLEAN_VERSION}"
+          SHOULD_RELEASE="true"
 
           # Never rebuild or replace assets for an already-used release tag.
           # A rerun for the same commit could produce different package bytes.
@@ -50,7 +54,36 @@ jobs:
               git add VERSION CHANGELOG.md gui/package.json pkg/version/version.go
               git commit -m "chore(release): auto-bump version to $TAG [skip ci]"
               git pull --rebase origin main
-              git push origin HEAD:main
+              if ! git push origin HEAD:main; then
+                # Branch rulesets (e.g. Require changelog check) block direct pushes to main.
+                # Push the bump commit to a release branch and open/update a PR instead so
+                # merging it triggers a clean build and tag for the bumped version.
+                BUMP_BRANCH="release/${TAG}"
+                echo "::notice::Direct push to main was rejected; opening bump PR from ${BUMP_BRANCH}."
+                git push --force origin "HEAD:refs/heads/${BUMP_BRANCH}"
+                EXISTING_PR=$(gh pr list --head "${BUMP_BRANCH}" --state open --json number --jq '.[0].number // empty' || true)
+                if [ -z "${EXISTING_PR}" ]; then
+                  gh pr create \
+                    --base main \
+                    --head "${BUMP_BRANCH}" \
+                    --title "chore(release): bump version to ${TAG}" \
+                    --body "Automated version bump from \`${HEAD_COMMIT}\` because tag \`${TAG}\` is next. Merge this PR to trigger the \`${TAG}\` build and APT publish." \
+                    --label skip-changelog || \
+                  gh pr create \
+                    --base main \
+                    --head "${BUMP_BRANCH}" \
+                    --title "chore(release): bump version to ${TAG}" \
+                    --body "Automated version bump from \`${HEAD_COMMIT}\` because tag \`${TAG}\` is next. Merge this PR to trigger the \`${TAG}\` build and APT publish."
+                else
+                  echo "Updated existing release bump PR #${EXISTING_PR} (${BUMP_BRANCH})."
+                fi
+                {
+                  echo "### Release bump PR prepared for \`${TAG}\`"
+                  echo ""
+                  echo "Direct push to \`main\` was blocked by repository rules, so the version bump was pushed to \`${BUMP_BRANCH}\`. Merge the bump PR to build and publish \`${TAG}\`."
+                } >> "$GITHUB_STEP_SUMMARY"
+                SHOULD_RELEASE="false"
+              fi
             fi
           fi
 
@@ -59,14 +92,17 @@ jobs:
           echo "CLEAN_VERSION=$CLEAN_VERSION" >> $GITHUB_ENV
           echo "tag=$TAG" >> $GITHUB_OUTPUT
           echo "version=$CLEAN_VERSION" >> $GITHUB_OUTPUT
+          echo "should_release=$SHOULD_RELEASE" >> $GITHUB_OUTPUT
 
       - name: Set up Go
+        if: steps.check_version.outputs.should_release == 'true'
         uses: actions/setup-go@3041bf56c941b39c61721a86cd11f3bb1338122a # v5.2.0
         with:
           go-version-file: go.mod
           cache: true
 
       - name: Set up Node.js
+        if: steps.check_version.outputs.should_release == 'true'
         uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
         with:
           node-version: '20'
@@ -74,17 +110,20 @@ jobs:
           cache-dependency-path: 'gui/package-lock.json'
 
       - name: Build GUI assets for Go embed
+        if: steps.check_version.outputs.should_release == 'true'
         run: |
           cd gui
           npm ci
           npm run build
 
       - name: Verify dependencies and tests
+        if: steps.check_version.outputs.should_release == 'true'
         run: |
           go mod verify
           ./scripts/test-go.sh
 
       - name: Check Go formatting
+        if: steps.check_version.outputs.should_release == 'true'
         run: |
           files=$(gofmt -s -l $(git ls-files '*.go'))
           if [ -n "$files" ]; then
@@ -93,6 +132,7 @@ jobs:
           fi
 
       - name: Install dependencies
+        if: steps.check_version.outputs.should_release == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y apt-utils gnupg2 dpkg-dev python3-yaml
@@ -100,9 +140,11 @@ jobs:
           echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
 
       - name: Build .deb package
+        if: steps.check_version.outputs.should_release == 'true'
         run: ./scripts/build-deb.sh
 
       - name: Verify Built Deb Asset
+        if: steps.check_version.outputs.should_release == 'true'
         run: |
           DEB_FILE="m3tal_${CLEAN_VERSION}_amd64.deb"
           test -s "$DEB_FILE"
@@ -113,10 +155,12 @@ jobs:
           test "$TAG" = "v$CLEAN_VERSION"
 
       - name: Test Debian package and AVX-less API startup
+        if: steps.check_version.outputs.should_release == 'true'
         run: ./scripts/test-pkg.sh "m3tal_${CLEAN_VERSION}_amd64.deb"
 
       - name: Record tested package checksum
         id: checksum
+        if: steps.check_version.outputs.should_release == 'true'
         run: |
           DEB_FILE="m3tal_${CLEAN_VERSION}_amd64.deb"
           sha256sum "$DEB_FILE" > "$DEB_FILE.sha256"
@@ -124,6 +168,7 @@ jobs:
 
       - name: Create GitHub Release
         id: create_release
+        if: steps.check_version.outputs.should_release == 'true'
         uses: softprops/action-gh-release@c062e08bd532815e2082a85e87e3ef29c3e6d191 # v2.0.8
         with:
           files: |
@@ -136,6 +181,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GH_PAT }}
 
       - name: Publish to Central APT Repository (m3tal-apt-key)
+        if: steps.check_version.outputs.should_release == 'true'
         uses: peter-evans/repository-dispatch@ff45666b9427631e3450c54a1bcbee4d9ff4d7c0 # v3
         with:
           token: ${{ secrets.GH_PAT }}
@@ -153,6 +199,7 @@ jobs:
             }
 
       - name: Checkout M3tal-Hub
+        if: steps.check_version.outputs.should_release == 'true'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: jakej985-rgb/M3tal-Hub
@@ -161,6 +208,7 @@ jobs:
           fetch-depth: 0
 
       - name: Sync Version and Changelog to M3tal-Hub
+        if: steps.check_version.outputs.should_release == 'true'
         run: |
           python3 scripts/sync_hub_manifest.py \
             --manifest m3tal-hub/apps/manifest.yml \
@@ -168,6 +216,7 @@ jobs:
             --tag "${{ env.TAG }}"
 
       - name: Commit and Push to M3tal-Hub
+        if: steps.check_version.outputs.should_release == 'true'
         run: |
           cd m3tal-hub
           git config user.name "github-actions[bot]"
@@ -183,6 +232,7 @@ jobs:
           cd ..
 
       - name: Import GPG key (for plugin catalog signing)
+        if: steps.check_version.outputs.should_release == 'true'
         uses: crazy-max/ghaction-import-gpg@01dd5d3ca463c7f10f7f4f7b4f177225ac661ee4 # v6.1.0
         continue-on-error: true
         with:
@@ -190,6 +240,7 @@ jobs:
           passphrase: ${{ secrets.GPG_PASSPHRASE }}
 
       - name: Checkout m3tal-plugins repo
+        if: steps.check_version.outputs.should_release == 'true'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: jakej985-rgb/m3tal-plugins
@@ -199,7 +250,7 @@ jobs:
         continue-on-error: true
 
       - name: Generate and Sign Plugin Catalog
-        if: hashFiles('plugin-repo') != ''
+        if: steps.check_version.outputs.should_release == 'true' && hashFiles('plugin-repo') != ''
         env:
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
@@ -218,7 +269,7 @@ jobs:
           touch plugin-repo/.nojekyll
 
       - name: Deploy Plugins to GitHub Pages
-        if: hashFiles('plugin-repo') != ''
+        if: steps.check_version.outputs.should_release == 'true' && hashFiles('plugin-repo') != ''
         run: |
           cd plugin-repo
           test -s catalog.json.sig
@@ -234,7 +285,7 @@ jobs:
           cd ..
 
       - name: Verify published plugin catalog and signature
-        if: hashFiles('plugin-repo') != ''
+        if: steps.check_version.outputs.should_release == 'true' && hashFiles('plugin-repo') != ''
         timeout-minutes: 10
         run: |
           set -euo pipefail
@@ -254,6 +305,7 @@ jobs:
           exit 1
 
       - name: Verify signed central APT index and published package
+        if: steps.check_version.outputs.should_release == 'true'
         timeout-minutes: 20
         env:
           EXPECTED_SHA256: ${{ steps.checksum.outputs.sha256 }}
