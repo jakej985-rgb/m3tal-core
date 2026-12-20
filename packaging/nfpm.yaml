@@ -16,6 +16,12 @@ contents:
     dst: /usr/bin/m3tal-api
     type: "file"
 
+  - src: ./scripts/m3tal-gui.sh
+    dst: /usr/bin/m3tal-gui
+    type: "file"
+    file_info:
+      mode: 0755
+
   - src: ./gui/dist
     dst: /usr/share/m3tal/gui
 
