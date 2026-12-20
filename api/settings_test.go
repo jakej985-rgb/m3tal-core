@@ -93,27 +93,28 @@ func TestPluginSettings_NotFound(t *testing.T) {
 	}
 }
 
-func TestGetAllSettings_WithStore(t *testing.T) {
-	dir := t.TempDir()
-	dbPath := filepath.Join(dir, "test.db")
-	db, err := state.Open(dbPath)
+func newTestSettingsHandlerWithStore(t *testing.T) (*PluginHandlers, *state.Store) {
+	t.Helper()
+	db, err := state.Open(filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatalf("state.Open failed: %v", err)
 	}
-	defer db.Close()
+	t.Cleanup(func() { _ = db.Close() })
+	return NewPluginHandlers(plugins.NewManager("v0.18.0"), db), db
+}
 
-	mgr := plugins.NewManager("v0.18.0")
-	h := NewPluginHandlers(mgr, db)
-
+func getSettingsAPIToken(t *testing.T, h *PluginHandlers, rec *state.APIKeyRecord) string {
+	t.Helper()
 	req := httptest.NewRequest("GET", "/api/v2/settings", nil)
+	if rec != nil {
+		req = req.WithContext(context.WithValue(req.Context(), apiKeyContextKey{}, rec))
+	}
 	w := httptest.NewRecorder()
-
 	h.GetAllSettings(w, req)
 
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected status 200, got %d", w.Code)
 	}
-
 	var resp struct {
 		Status string `json:"status"`
 		Data   struct {
@@ -123,28 +124,26 @@ func TestGetAllSettings_WithStore(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
 		t.Fatalf("failed to decode response: %v", err)
 	}
-	if resp.Data.Core.APIToken == "" {
+	return resp.Data.Core.APIToken
+}
+
+func TestGetAllSettings_WithStore(t *testing.T) {
+	h, db := newTestSettingsHandlerWithStore(t)
+	token := getSettingsAPIToken(t, h, nil)
+	if token == "" {
 		t.Fatal("expected core.api_token to be populated from store, got empty string")
 	}
-	if resp.Data.Core.APIToken != db.GetPrimaryAPIKey() {
+	if token != db.GetPrimaryAPIKey() {
 		t.Fatalf(
 			"expected core.api_token to match store primary key %q, got %q",
 			db.GetPrimaryAPIKey(),
-			resp.Data.Core.APIToken,
+			token,
 		)
 	}
 }
 
 func TestGetAllSettings_APITokenRequiresKeysManage(t *testing.T) {
-	dir := t.TempDir()
-	db, err := state.Open(filepath.Join(dir, "test.db"))
-	if err != nil {
-		t.Fatalf("state.Open failed: %v", err)
-	}
-	defer db.Close()
-
-	mgr := plugins.NewManager("v0.18.0")
-	h := NewPluginHandlers(mgr, db)
+	h, db := newTestSettingsHandlerWithStore(t)
 	primaryKey := db.GetPrimaryAPIKey()
 
 	tests := []struct {
@@ -167,24 +166,9 @@ func TestGetAllSettings_APITokenRequiresKeysManage(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := &state.APIKeyRecord{Permissions: tc.permissions}
-			req := httptest.NewRequest("GET", "/api/v2/settings", nil)
-			req = req.WithContext(context.WithValue(req.Context(), apiKeyContextKey{}, rec))
-			w := httptest.NewRecorder()
-			h.GetAllSettings(w, req)
-
-			if w.Code != http.StatusOK {
-				t.Fatalf("expected status 200, got %d", w.Code)
-			}
-			var resp struct {
-				Data struct {
-					Core CoreSettings `json:"core"`
-				} `json:"data"`
-			}
-			if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
-				t.Fatalf("failed to decode response: %v", err)
-			}
-			if resp.Data.Core.APIToken != tc.wantToken {
-				t.Fatalf("expected api_token %q, got %q", tc.wantToken, resp.Data.Core.APIToken)
+			got := getSettingsAPIToken(t, h, rec)
+			if got != tc.wantToken {
+				t.Fatalf("expected api_token %q, got %q", tc.wantToken, got)
 			}
 		})
 	}
