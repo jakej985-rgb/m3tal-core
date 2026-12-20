@@ -140,8 +140,118 @@ DEFAULT_CATALOG = [
 ]
 
 
+def _parse_plugin_yaml_fallback(text):
+    """Minimal stdlib parser for plugin.yaml metadata/spec when PyYAML is absent."""
+    doc = {"metadata": {}, "spec": {"capabilities": [], "ui": {}}}
+    section = None
+    sub = None
+    in_caps = False
+    multiline_key = None
+    multiline_indent = 0
+
+    for raw in text.splitlines():
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            continue
+        indent = len(raw) - len(raw.lstrip(" "))
+        stripped = raw.strip()
+
+        if multiline_key and indent > multiline_indent:
+            prev = doc["metadata"].get(multiline_key, "")
+            doc["metadata"][multiline_key] = (prev + " " + stripped).strip()
+            continue
+        multiline_key = None
+
+        if indent == 0 and stripped.endswith(":"):
+            section = stripped[:-1]
+            sub = None
+            in_caps = False
+            continue
+        if section not in ("metadata", "spec"):
+            continue
+
+        if section == "spec" and indent == 2 and stripped.endswith(":"):
+            key = stripped[:-1]
+            in_caps = key == "capabilities"
+            sub = "ui" if key == "ui" else None
+            continue
+
+        if in_caps and stripped.startswith("- "):
+            doc["spec"]["capabilities"].append(stripped[2:].strip().strip("\"'"))
+            continue
+        if indent <= 2:
+            in_caps = False
+
+        if ":" not in stripped:
+            continue
+        k, v = stripped.split(":", 1)
+        k = k.strip()
+        v = v.strip().strip("\"'")
+
+        if section == "metadata" and indent == 2:
+            if v in ("", "|", ">"):
+                if k == "description":
+                    multiline_key = k
+                    multiline_indent = indent
+            else:
+                doc["metadata"][k] = v
+        elif section == "spec":
+            if sub == "ui" and indent == 4:
+                doc["spec"]["ui"][k] = v
+            elif indent == 2 and v:
+                doc["spec"][k] = v
+    return doc
+
+
+def _load_plugin_manifest(path):
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    try:
+        import yaml
+
+        return yaml.safe_load(text) or {}
+    except ImportError:
+        return _parse_plugin_yaml_fallback(text)
+
+
+def discover_manifest_entries(repo_dirs):
+    """Build catalog entries from <repo>/*/plugin.yaml (no hardcoded list)."""
+    found = []
+    for rdir in repo_dirs:
+        for path in sorted(glob.glob(os.path.join(rdir, "*", "plugin.yaml"))):
+            try:
+                doc = _load_plugin_manifest(path)
+            except Exception:
+                continue
+            meta = doc.get("metadata") or {}
+            spec = doc.get("spec") or {}
+            ui = spec.get("ui") or {}
+            name = meta.get("name")
+            if not name:
+                continue
+            pkg = meta.get("package_name") or f"m3tal-plugin-{name}"
+            found.append({
+                "name": name,
+                "title": meta.get("title") or name,
+                "process_name": spec.get("process_name") or f"m3tal-{name}",
+                "package_name": pkg,
+                "category": ui.get("category_title") or (ui.get("category") or "General").title(),
+                "description": meta.get("description", ""),
+                "capabilities": spec.get("capabilities") or [],
+                "version": str(meta.get("version", "")),
+                "status": "planned",
+                "apt_command": f"sudo apt install -y {pkg}",
+            })
+    return found
+
+
 def generate_catalog(output_path=None, search_dirs=None):
     entries = [dict(item) for item in DEFAULT_CATALOG]
+    known = {e["name"] for e in entries} | {e.get("package_name") for e in entries}
+    repo_dirs = [d for d in (".", "plugin-repo", "/home/m3tal/apps/m3tal-plugins") if os.path.isdir(d)]
+    for e in discover_manifest_entries(repo_dirs):
+        if e["name"] not in known and e["package_name"] not in known:
+            entries.append(e)
+            known.update({e["name"], e["package_name"]})
     if search_dirs is None:
         search_dirs = [
             ".",
