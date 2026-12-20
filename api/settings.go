@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/jakej985-rgb/m3tal-core/core/state"
 	"github.com/jakej985-rgb/m3tal-core/pkg/plugins"
 )
 
@@ -164,7 +165,9 @@ func presetPluginCategory(pluginName string) string {
 func (h *PluginHandlers) GetAllSettings(w http.ResponseWriter, r *http.Request) {
 	core := loadCoreSettings()
 	if h.Store != nil {
-		core.APIToken = h.Store.GetPrimaryAPIKey()
+		if rec := APIKeyFromContext(r); rec == nil || state.KeyAllows(rec, state.ScopeKeysManage) {
+			core.APIToken = h.Store.GetPrimaryAPIKey()
+		}
 	}
 	sections := h.Manager.GetAllSettings()
 	if sections == nil {

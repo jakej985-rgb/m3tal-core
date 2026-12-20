@@ -130,3 +130,57 @@ func TestGetAllSettings_WithStore(t *testing.T) {
 		t.Fatalf("expected core.api_token to match store primary key %q, got %q", db.GetPrimaryAPIKey(), resp.Data.Core.APIToken)
 	}
 }
+
+func TestGetAllSettings_APITokenRequiresKeysManage(t *testing.T) {
+	dir := t.TempDir()
+	db, err := state.Open(filepath.Join(dir, "test.db"))
+	if err != nil {
+		t.Fatalf("state.Open failed: %v", err)
+	}
+	defer db.Close()
+
+	mgr := plugins.NewManager("v0.18.0")
+	h := NewPluginHandlers(mgr, db)
+
+	readOnly := &state.APIKeyRecord{Permissions: []string{state.ScopeSystemRead}}
+	req := httptest.NewRequest("GET", "/api/v2/settings", nil)
+	req = req.WithContext(context.WithValue(req.Context(), apiKeyContextKey{}, readOnly))
+	w := httptest.NewRecorder()
+	h.GetAllSettings(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected status 200, got %d", w.Code)
+	}
+	var readResp struct {
+		Data struct {
+			Core CoreSettings `json:"core"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &readResp); err != nil {
+		t.Fatalf("failed to decode read-only response: %v", err)
+	}
+	if readResp.Data.Core.APIToken != "" {
+		t.Fatalf("expected empty api_token for system:read caller, got %q", readResp.Data.Core.APIToken)
+	}
+
+	admin := &state.APIKeyRecord{Permissions: []string{state.ScopeKeysManage}}
+	req = httptest.NewRequest("GET", "/api/v2/settings", nil)
+	req = req.WithContext(context.WithValue(req.Context(), apiKeyContextKey{}, admin))
+	w = httptest.NewRecorder()
+	h.GetAllSettings(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected status 200, got %d", w.Code)
+	}
+	var adminResp struct {
+		Data struct {
+			Core CoreSettings `json:"core"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &adminResp); err != nil {
+		t.Fatalf("failed to decode admin response: %v", err)
+	}
+	if adminResp.Data.Core.APIToken != db.GetPrimaryAPIKey() {
+		t.Fatalf("expected api_token %q for keys:manage caller, got %q", db.GetPrimaryAPIKey(), adminResp.Data.Core.APIToken)
+	}
+}
