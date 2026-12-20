@@ -38,6 +38,11 @@ func GetSystemSpecs() (*models.SystemSpecs, error) {
 		specs.CPUCores = cpuInfos[0].Cores
 		specs.CPUMHz = cpuInfos[0].Mhz
 	}
+	// On Linux gopsutil's cpu.Info() reports Cores=1 per logical CPU entry;
+	// cpu.Counts(false) returns the real physical core count across sockets.
+	if physical, err := cpu.Counts(false); err == nil && physical > 0 {
+		specs.CPUCores = int32(physical)
+	}
 	threads, err := cpu.Counts(true)
 	if err == nil {
 		specs.CPUThreads = threads

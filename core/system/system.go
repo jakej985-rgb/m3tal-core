@@ -1,7 +1,6 @@
 package system
 
 import (
-	"fmt"
 	"os/exec"
 	"strings"
 	"sync"
@@ -156,22 +155,6 @@ func getGPUStatsCached() gpuStatsResult {
 	gpuStatsCache = gpuStatsResult{usage: u, temp: t, memUsed: mu, memTotal: mt, model: model}
 	gpuStatsAt = time.Now()
 	return gpuStatsCache
-}
-
-func getGPUStats() (usage float64, temp float64, memUsed float64, memTotal float64, model string) {
-	out, err := exec.Command("nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total,name", "--format=csv,noheader,nounits").Output()
-	if err != nil {
-		return 0, 0, 0, 0, "No GPU Detected"
-	}
-	parts := strings.Split(strings.TrimSpace(string(out)), ",")
-	if len(parts) >= 5 {
-		fmt.Sscanf(parts[0], "%f", &usage)
-		fmt.Sscanf(parts[1], "%f", &temp)
-		fmt.Sscanf(parts[2], "%f", &memUsed)
-		fmt.Sscanf(parts[3], "%f", &memTotal)
-		model = strings.TrimSpace(parts[4])
-	}
-	return
 }
 
 // memoryFrequency probes `inxi -m` once — RAM speed cannot change at runtime,

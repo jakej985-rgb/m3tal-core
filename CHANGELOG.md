@@ -16,6 +16,9 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 - Settings endpoint now returns the primary API token (`api_token`) from the key store without persisting it to the settings file.
 
 ### Fixed
+- Fixed dashboard GPU temperature showing raw template syntax instead of the Fahrenheit value, and tidied temp/VRAM wrapping on the GPU stat card.
+- Fixed System Specs reporting `1 Cores` on Linux by using `cpu.Counts(false)` for physical core count instead of `cpu.Info()[0].Cores`.
+- Added Linux DRM/hwmon AMD GPU detection (supporting both `amdgpu` and legacy `radeon` drivers) and a generic `lspci` display controller fallback when `nvidia-smi` is unavailable.
 - Use the neutral `docs/m3tal_logo.svg` icon path in Debian packaging.
 - Plugin catalog loading verifies `catalog.json` against a pinned public key; unsigned, tampered, or re-signed-with-another-key files are rejected, logged once per path, and the built-in catalog is used instead.
 - Build the CLI and API for the AMD64 v1 baseline with cgo disabled, and gate Debian releases on package installation and AVX-less API startup checks.

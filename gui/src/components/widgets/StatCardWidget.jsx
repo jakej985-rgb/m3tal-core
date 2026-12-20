@@ -139,13 +139,15 @@ export default function StatCardWidget({
               </span>
               <span className="text-lg font-bold text-white">{gpuVal.toFixed(1)}%</span>
             </div>
-            <div className="flex justify-between items-center text-xs mb-3 font-mono">
-              <span className={metrics.gpu_temp > 0 ? 'text-amber-400/90' : 'text-slate-500'}>
-                {metrics.gpu_temp > 0 ? `🌡️ ${metrics.gpu_temp.toFixed(1)}°C ({(metrics.gpu_temp * 1.8 + 32).toFixed(1)}°F)` : 'Graphics Processor'}
+            <div className="flex justify-between items-center gap-2 text-xs mb-3 font-mono">
+              <span className={`whitespace-nowrap ${metrics.gpu_temp > 0 ? 'text-amber-400/90' : 'text-slate-500'}`}>
+                {metrics.gpu_temp > 0
+                  ? `🌡️ ${metrics.gpu_temp.toFixed(1)}°C (${(metrics.gpu_temp * 1.8 + 32).toFixed(1)}°F)`
+                  : 'Graphics Processor'}
               </span>
               {metrics.gpu_mem_total > 0 && (
-                <span className="text-slate-400 text-[11px]" title="VRAM Usage">
-                  VRAM {metrics.gpu_mem_used?.toFixed(0) || 0}/{metrics.gpu_mem_total?.toFixed(0) || 0} MB
+                <span className="text-slate-400 text-[11px] whitespace-nowrap truncate" title="VRAM Usage">
+                  {metrics.gpu_mem_used?.toFixed(0) || 0}/{metrics.gpu_mem_total?.toFixed(0) || 0} MB
                 </span>
               )}
             </div>
