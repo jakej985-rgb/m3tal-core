@@ -53,7 +53,7 @@ Do not create a separate `m3tal-api` Debian package. Do not work around the cras
 ## 6. Phase 4 — Strengthen CI and package tests
 
 1. Update `.github/workflows/ci-deb.yml` to use the aligned Go toolchain and explicit CPU baseline.
-2. Add a clean build and `go test ./...`; retain formatting and dependency-integrity checks.
+2. Add a clean build and `make test`; retain formatting and dependency-integrity checks.
 3. Build the complete `.deb` in CI and run `scripts/test-pkg.sh` (or a reliable replacement) instead of testing only standalone binaries.
 4. In package tests, install the package in a clean Debian environment, inspect installed files, and start `m3tal-api` under a bounded test. Check service status and a health/API endpoint where one exists; stop the service after the test.
 5. Add an older-CPU validation job or emulator test with AVX unavailable. Confirm `m3tal-api` launches and stays running for a reasonable test window. A normal modern GitHub runner is not sufficient by itself.

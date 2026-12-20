@@ -97,7 +97,7 @@ Run locally:
 ```bash
 gofmt -l .
 go mod verify
-go test ./...
+make test
 cd gui && npm ci && npm run build && cd ..
 ```
 
@@ -152,7 +152,7 @@ The publish workflow:
 2. Refuses to rebuild if the tag already points to the current commit.
 3. Auto-bumps and pushes a new version if the tag exists on another commit.
 4. Builds GUI assets.
-5. Runs `go mod verify`, `go test ./...`, and formatting checks.
+5. Runs `go mod verify`, `./scripts/test-go.sh`, and formatting checks.
 6. Builds `m3tal_<version>_amd64.deb`.
 7. Verifies package name, version, and architecture.
 8. Runs `scripts/test-pkg.sh`.
@@ -279,7 +279,7 @@ Data under `/etc/m3tal`, `~/.config/m3tal`, and `/var/lib/m3tal` is intended to 
 
 - [ ] Version bumped and synchronized.
 - [ ] Changelog updated.
-- [ ] `gofmt`, `go mod verify`, and `go test ./...` pass.
+- [ ] `gofmt`, `go mod verify`, and `make test` pass.
 - [ ] GUI production build succeeds.
 - [ ] `m3tal_<version>_amd64.deb` builds successfully.
 - [ ] `scripts/test-pkg.sh` passes.
