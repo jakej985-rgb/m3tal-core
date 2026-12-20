@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode"
 
 	"github.com/jakej985-rgb/m3tal-core/pkg/plugins"
 	"gopkg.in/yaml.v3"
@@ -78,7 +79,7 @@ func discoverManifestCatalogEntries(dirs []string) []CatalogPluginDTO {
 			}
 			cat := m.Spec.UI.CategoryTitle
 			if cat == "" {
-				cat = strings.Title(m.Spec.UI.Category) //nolint:staticcheck
+				cat = titleCase(m.Spec.UI.Category)
 			}
 			if cat == "" {
 				cat = "General"
@@ -156,7 +157,7 @@ func discoverAptCatalogEntries(ctx context.Context, existing []CatalogPluginDTO)
 		name := strings.TrimPrefix(p.PackageName, "m3tal-plugin-")
 		out = append(out, CatalogPluginDTO{
 			Name:        name,
-			Title:       strings.Title(strings.ReplaceAll(name, "-", " ")), //nolint:staticcheck
+			Title:       titleCase(strings.ReplaceAll(name, "-", " ")),
 			ProcessName: "m3tal-" + name,
 			PackageName: p.PackageName,
 			Category:    "General",
@@ -166,4 +167,14 @@ func discoverAptCatalogEntries(ctx context.Context, existing []CatalogPluginDTO)
 		})
 	}
 	return out
+}
+
+func titleCase(s string) string {
+	words := strings.Fields(s)
+	for i, w := range words {
+		runes := []rune(w)
+		runes[0] = unicode.ToUpper(runes[0])
+		words[i] = string(runes)
+	}
+	return strings.Join(words, " ")
 }
