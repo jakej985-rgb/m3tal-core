@@ -672,7 +672,9 @@ export default function SystemMonitor() {
               </div>
               <div className="flex justify-between py-1 border-b border-slate-800/40">
                 <span className="text-slate-500">Physical Cores</span>
-                <span className="text-white font-medium">{specs?.cpu_cores || 1} Cores</span>
+                <span className="text-white font-medium">
+                  {specs?.cpu_cores || 1} {(specs?.cpu_cores || 1) === 1 ? 'Core' : 'Cores'}
+                </span>
               </div>
               <div className="flex justify-between py-1 border-b border-slate-800/40">
                 <span className="text-slate-500">Logical Threads</span>
