@@ -291,13 +291,13 @@ jobs:
           base=https://jakej985-rgb.github.io/m3tal-plugins
           for attempt in $(seq 1 30); do
             if curl --fail --silent --show-error --location "$base/catalog.json" -o "$RUNNER_TEMP/published-catalog.json" &&
-               curl --fail --silent --show-error --location "$base/catalog.json.sig" -o "$RUNNER_TEMP/published-catalog.json.sig"; then
-              cmp "$RUNNER_TEMP/published-catalog.json" plugin-repo/catalog.json
-              cmp "$RUNNER_TEMP/published-catalog.json.sig" plugin-repo/catalog.json.sig
+               curl --fail --silent --show-error --location "$base/catalog.json.sig" -o "$RUNNER_TEMP/published-catalog.json.sig" &&
+               cmp --silent "$RUNNER_TEMP/published-catalog.json" plugin-repo/catalog.json &&
+               cmp --silent "$RUNNER_TEMP/published-catalog.json.sig" plugin-repo/catalog.json.sig; then
               echo "GitHub Pages serves the signed plugin catalog."
               exit 0
             fi
-            echo "GitHub Pages has not published the plugin catalog yet (attempt $attempt/30)."
+            echo "GitHub Pages has not published the updated plugin catalog yet (attempt $attempt/30)."
             sleep 10
           done
           echo "::error::GitHub Pages did not publish catalog.json and catalog.json.sig."
