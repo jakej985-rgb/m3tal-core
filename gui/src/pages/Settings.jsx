@@ -62,7 +62,7 @@ export default function Settings() {
     poll_interval: 5,
     theme: 'dark',
     api_host: getApiBase(),
-    api_token: getToken(),
+    api_token: getToken() === 'change_me_api_token' ? '' : getToken(),
   });
 
   // Plugin settings state
@@ -123,6 +123,18 @@ export default function Settings() {
       const res = await api.getApiKeys();
       if (res?.status === 'success' && Array.isArray(res.data)) {
         setApiKeys(res.data);
+        const defaultKey = res.data.find((k) => k.name === 'Default Key' && k.direction !== 'remote') || res.data.find((k) => k.direction === 'local');
+        if (defaultKey?.token) {
+          setCoreConfig((prev) => {
+            if (!prev.api_token || prev.api_token === 'change_me_api_token') {
+              return { ...prev, api_token: defaultKey.token };
+            }
+            return prev;
+          });
+          if (!getToken() || getToken() === 'change_me_api_token') {
+            setToken(defaultKey.token);
+          }
+        }
       }
     } catch (err) {
       console.error('Failed to load API keys:', err);
@@ -198,12 +210,16 @@ export default function Settings() {
       const res = await api.getSettings();
       if (res?.status === 'success' && res.data) {
         if (res.data.core) {
+          const loadedToken = res.data.core.api_token || (getToken() === 'change_me_api_token' ? '' : getToken());
           setCoreConfig((prev) => ({
             ...prev,
             ...res.data.core,
             api_host: res.data.core.api_host || getApiBase(),
-            api_token: res.data.core.api_token || getToken(),
+            api_token: loadedToken,
           }));
+          if (res.data.core.api_token && (!getToken() || getToken() === 'change_me_api_token')) {
+            setToken(res.data.core.api_token);
+          }
         }
         if (Array.isArray(res.data.sections)) {
           setPluginSections(res.data.sections);

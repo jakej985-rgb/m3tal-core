@@ -223,7 +223,7 @@ func StartServerWithStore(port string, token string, db *state.Store) error {
 	r.Get("/version", srv.GetVersion)
 	r.Get("/api/v2/version", srv.GetVersion)
 
-	pluginH := NewPluginHandlers(GlobalPluginManager)
+	pluginH := NewPluginHandlers(GlobalPluginManager, db)
 
 	r.Route("/api/v2", func(r chi.Router) {
 		r.Use(srv.Authenticate)

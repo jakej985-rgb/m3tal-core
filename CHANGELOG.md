@@ -6,6 +6,10 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 
 ## [Unreleased]
 
+### Added
+
+- Settings endpoint now returns the primary API token (`api_token`) from the key store without persisting it to the settings file.
+
 ### Fixed
 - Plugin catalog loading verifies `catalog.json` against a pinned public key; unsigned, tampered, or re-signed-with-another-key files are rejected, logged once per path, and the built-in catalog is used instead.
 - Build the CLI and API for the AMD64 v1 baseline with cgo disabled, and gate Debian releases on package installation and AVX-less API startup checks.

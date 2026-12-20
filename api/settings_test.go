@@ -6,9 +6,11 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jakej985-rgb/m3tal-core/core/state"
 	"github.com/jakej985-rgb/m3tal-core/pkg/plugins"
 )
 
@@ -88,5 +90,43 @@ func TestPluginSettings_NotFound(t *testing.T) {
 
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected status 200, got %d", w.Code)
+	}
+}
+
+func TestGetAllSettings_WithStore(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "test.db")
+	db, err := state.Open(dbPath)
+	if err != nil {
+		t.Fatalf("state.Open failed: %v", err)
+	}
+	defer db.Close()
+
+	mgr := plugins.NewManager("v0.18.0")
+	h := NewPluginHandlers(mgr, db)
+
+	req := httptest.NewRequest("GET", "/api/v2/settings", nil)
+	w := httptest.NewRecorder()
+
+	h.GetAllSettings(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected status 200, got %d", w.Code)
+	}
+
+	var resp struct {
+		Status string `json:"status"`
+		Data   struct {
+			Core CoreSettings `json:"core"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("failed to decode response: %v", err)
+	}
+	if resp.Data.Core.APIToken == "" {
+		t.Fatal("expected core.api_token to be populated from store, got empty string")
+	}
+	if resp.Data.Core.APIToken != db.GetPrimaryAPIKey() {
+		t.Fatalf("expected core.api_token to match store primary key %q, got %q", db.GetPrimaryAPIKey(), resp.Data.Core.APIToken)
 	}
 }
