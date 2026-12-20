@@ -67,8 +67,8 @@ Common log signals:
 ## 🐞 Development Debugging
 
 ```bash
-# Run tests
-go test ./...
+# Run tests (our packages only)
+make test
 
 # Build everything (GUI + binary)
 make build

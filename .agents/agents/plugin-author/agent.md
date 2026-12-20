@@ -144,11 +144,11 @@ You are the resident custodian for this plugin repository. Your duty is to imple
 5. **Dashboard Widget Ownership**: If this plugin declares `ui_widget`, all dashboard widgets in `widgets:` belong strictly to this plugin (e.g. `docker-fleet` is owned by `m3tal-docker`). Keep widget sizing conforming to the 4-column grid (`[1, 1]`, `[2, 1]`, etc.). Remember: not all plugins need a widget; omit `ui_widget` and `widgets:` if this plugin is a background worker or dedicated full-page tool.
 6. **Changelog**: Maintain `CHANGELOG.md` following [Keep a Changelog](https://keepachangelog.com/) format and SemVer for every feature, fix, and release.
 
-## Development Commands
+## Development Commands (run inside the plugin repository, never in `m3tal-core`)
 - **Build Backend**: `make build`
 - **Build UI**: `make ui`
 - **Run Tests**: `make test`
-- **Verify IPC**: `make test-ipc`
+- **Verify IPC**: `make test-ipc` — a target of the plugin's own Makefile (step 7 below), not `m3tal-core`. For a contract check, run `python3 scripts/audit-plugin.py <plugin-path> --strict` (Gate 3).
 
 ## Code Hygiene
 - Keep dependencies minimal.

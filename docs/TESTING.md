@@ -6,15 +6,12 @@ This guide documents the automated test suites and verification procedures for M
 
 ## 🏃 Running Go Tests
 
+`make test` runs only this module's packages. Bare `go test ./...` also compiles Go code vendored into `gui/node_modules`, which we do not own.
+
 ```bash
-# All packages
-go test ./...
-
-# With race detector
-go test -race ./...
-
-# Verbose output
-go test -v ./...
+make test                  # all of our packages
+make test ARGS=-race       # with the race detector
+make test ARGS=-v          # verbose
 ```
 
 ### Package coverage
@@ -65,7 +62,7 @@ The test script verifies:
 ## ✅ Release Checklist
 
 1. `gofmt -l .` returns nothing.
-2. `go test ./...` passes.
+2. `make test` passes.
 3. `cd gui && npm run build` succeeds.
 4. `./scripts/build-deb.sh` produces a lint-clean `.deb`.
 5. `./scripts/test-pkg.sh <deb>` passes.

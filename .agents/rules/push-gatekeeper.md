@@ -20,10 +20,10 @@ This repository uses a strict validation gate for pushes to **`main`** and mergi
 - **Local Execution First**: Before any merge or push to `main`, the Push Gatekeeper MUST execute all tests, static analysis, code formatting checks, binary builds, and packaging in the working tree. Never push assuming remote CI will catch or pass untested changes.
 - **Complete Test & CI Suite**:
   1. `go mod verify`
-  2. `if [ "$(gofmt -s -l . | grep -v vendor | wc -l)" -gt 0 ]; then exit 1; fi`
-  3. `go test -v ./...`
+  2. `f=$(gofmt -s -l $(git ls-files '*.go')); if [ -n "$f" ]; then echo "$f"; exit 1; fi`
+  3. `make vet && make test ARGS=-v`
   4. `(cd gui && npm ci && npm run build)` -> ensures `gui/dist/index.html` exists
-  5. `go build -v -o /tmp/m3tal-test ./cli && go build -v -o /tmp/m3tal-api-test ./api/cmd && rm -f /tmp/m3tal-test /tmp/m3tal-api-test`
+  5. `go build -v -o /tmp/m3tal-api-test ./api/cmd && rm -f /tmp/m3tal-api-test`
   6. `./scripts/build-deb.sh` -> packages `m3tal_${VERSION}_amd64.deb`
   7. `./scripts/test-pkg.sh` -> validates package installation & configuration preservation
 - **PR Code Review Verification**: When evaluating a PR, confirm that the local Multi-Agent Review Engine (`scripts/review/engine.py --repo . --base origin/main --head HEAD --action verify-push`) reports `PASSED` with 0 blocking defects.

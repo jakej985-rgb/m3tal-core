@@ -722,6 +722,13 @@ func (h *PluginHandlers) buildPluginCatalog(ctx context.Context) []CatalogPlugin
 		catalogEntries = dynamicEntries
 	}
 
+	// Dynamic discovery: plugin.yaml manifests in m3tal-plugins, then any
+	// m3tal-plugin-* packages in the APT index. New plugins appear without
+	// editing a hardcoded list or regenerating catalog.json.
+	catalogEntries = append([]CatalogPluginDTO(nil), catalogEntries...)
+	catalogEntries = mergeCatalogEntries(catalogEntries, discoverManifestCatalogEntries(catalogManifestDirs()))
+	catalogEntries = mergeCatalogEntries(catalogEntries, discoverAptCatalogEntries(ctx, catalogEntries))
+
 	// Collect all package names to query dynamically from APT keyring
 	var pkgsToQuery []string
 	for _, entry := range catalogEntries {

@@ -57,10 +57,11 @@ When testing a Pull Request targeting `main` before merge:
 3. **Execute Full CI Baseline on PR**:
    Run the identical local checks that CI will run:
    - Go dependencies: `go mod verify`
-   - Code formatting: `if [ "$(gofmt -s -l . | grep -v vendor | wc -l)" -gt 0 ]; then exit 1; fi`
-   - Go tests: `go test -v ./...`
+   - Code formatting: `f=$(gofmt -s -l $(git ls-files '*.go')); if [ -n "$f" ]; then echo "$f"; exit 1; fi`
+   - Go vet: `make vet`
+   - Go tests: `make test ARGS=-v`
    - GUI build: `(cd gui && npm ci && npm run build) && test -f gui/dist/index.html`
-   - Binary compilation: `go build -v -o /tmp/m3tal-test ./cli && go build -v -o /tmp/m3tal-api-test ./api/cmd && rm -f /tmp/m3tal-test /tmp/m3tal-api-test`
+   - Binary compilation: `go build -v -o /tmp/m3tal-api-test ./api/cmd && rm -f /tmp/m3tal-api-test`
    - Debian packaging: `./scripts/build-deb.sh && dpkg-deb -I m3tal_*.deb`
 
 4. **Approve & Merge PR**:
@@ -89,10 +90,10 @@ When releasing on `main`:
 
 2. **Execute Full CI Baseline on Main**:
    - **Gate A (Go Dependencies)**: `go mod verify`
-   - **Gate B (Go Code Formatting)**: `if [ "$(gofmt -s -l . | grep -v vendor | wc -l)" -gt 0 ]; then gofmt -s -l . | grep -v vendor; exit 1; fi`
-   - **Gate C (Go Unit & Integration Tests)**: `go test -v ./...`
+   - **Gate B (Go Code Formatting)**: `f=$(gofmt -s -l $(git ls-files '*.go')); if [ -n "$f" ]; then echo "$f"; exit 1; fi`
+   - **Gate C (Go Vet, Unit & Integration Tests)**: `make vet && make test ARGS=-v`
    - **Gate D (Web GUI Compilation)**: `(cd gui && npm ci && npm run build) && test -f gui/dist/index.html`
-   - **Gate E (Binary Compilation)**: `go build -v -o /tmp/m3tal-test ./cli && go build -v -o /tmp/m3tal-api-test ./api/cmd && rm -f /tmp/m3tal-test /tmp/m3tal-api-test`
+   - **Gate E (Binary Compilation)**: `go build -v -o /tmp/m3tal-api-test ./api/cmd && rm -f /tmp/m3tal-api-test`
    - **Gate F (Debian Package Build & Inspection)**: `./scripts/build-deb.sh && dpkg-deb -I m3tal_*.deb`
 
 3. **Collect Structured PASS/FAIL Results**:

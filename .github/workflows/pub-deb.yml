@@ -82,7 +82,7 @@ jobs:
       - name: Verify dependencies and tests
         run: |
           go mod verify
-          go test ./...
+          ./scripts/test-go.sh
 
       - name: Check Go formatting
         run: |
