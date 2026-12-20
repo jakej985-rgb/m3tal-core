@@ -62,7 +62,7 @@ export default function Settings() {
     poll_interval: 5,
     theme: 'dark',
     api_host: getApiBase(),
-    api_token: getToken(),
+    api_token: getToken() === 'change_me_api_token' ? '' : getToken(),
   });
 
   // Plugin settings state
@@ -121,8 +121,22 @@ export default function Settings() {
   const loadApiKeys = useCallback(async () => {
     try {
       const res = await api.getApiKeys();
-      if (res?.status === 'success' && Array.isArray(res.data)) {
-        setApiKeys(res.data);
+      if (res?.status !== 'success' || !Array.isArray(res.data)) return;
+      setApiKeys(res.data);
+
+      const defaultKey =
+        res.data.find((k) => k.name === 'Default Key' && k.direction !== 'remote') ||
+        res.data.find((k) => k.direction === 'local');
+      if (!defaultKey?.token) return;
+
+      setCoreConfig((prev) =>
+        !prev.api_token || prev.api_token === 'change_me_api_token'
+          ? { ...prev, api_token: defaultKey.token }
+          : prev
+      );
+      const currentToken = getToken();
+      if (!currentToken || currentToken === 'change_me_api_token') {
+        setToken(defaultKey.token);
       }
     } catch (err) {
       console.error('Failed to load API keys:', err);
@@ -192,18 +206,28 @@ export default function Settings() {
     }
   };
 
+  const applyCoreSettings = useCallback((core) => {
+    const currentToken = getToken();
+    const fallbackToken = currentToken === 'change_me_api_token' ? '' : currentToken;
+    const loadedToken = core.api_token || fallbackToken;
+    setCoreConfig((prev) => ({
+      ...prev,
+      ...core,
+      api_host: core.api_host || getApiBase(),
+      api_token: loadedToken,
+    }));
+    if (core.api_token && (!currentToken || currentToken === 'change_me_api_token')) {
+      setToken(core.api_token);
+    }
+  }, []);
+
   const loadAllSettings = useCallback(async () => {
     setLoading(true);
     try {
       const res = await api.getSettings();
       if (res?.status === 'success' && res.data) {
         if (res.data.core) {
-          setCoreConfig((prev) => ({
-            ...prev,
-            ...res.data.core,
-            api_host: res.data.core.api_host || getApiBase(),
-            api_token: res.data.core.api_token || getToken(),
-          }));
+          applyCoreSettings(res.data.core);
         }
         if (Array.isArray(res.data.sections)) {
           setPluginSections(res.data.sections);
@@ -238,7 +262,7 @@ export default function Settings() {
     } finally {
       setLoading(false);
     }
-  }, [loadApiKeys]);
+  }, [applyCoreSettings, loadApiKeys]);
 
   const handleRefreshRepositories = async () => {
     setSaving(true);

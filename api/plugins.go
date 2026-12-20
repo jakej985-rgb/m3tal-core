@@ -16,20 +16,26 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jakej985-rgb/m3tal-core/core/state"
 	"github.com/jakej985-rgb/m3tal-core/pkg/plugins"
 )
 
 // PluginHandlers provides REST endpoints for supervising external plugins.
 type PluginHandlers struct {
 	Manager *plugins.Manager
+	Store   *state.Store
 }
 
-// NewPluginHandlers creates a handler set backed by the plugin Manager.
-func NewPluginHandlers(mgr *plugins.Manager) *PluginHandlers {
+// NewPluginHandlers creates a handler set backed by the plugin Manager and optional state store.
+func NewPluginHandlers(mgr *plugins.Manager, store ...*state.Store) *PluginHandlers {
 	if mgr == nil {
 		mgr = plugins.NewManager("v0.2.0")
 	}
-	return &PluginHandlers{Manager: mgr}
+	h := &PluginHandlers{Manager: mgr}
+	if len(store) > 0 && store[0] != nil {
+		h.Store = store[0]
+	}
+	return h
 }
 
 // PluginDTO represents the JSON response for a managed plugin.

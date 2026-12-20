@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/jakej985-rgb/m3tal-core/core/state"
 	"github.com/jakej985-rgb/m3tal-core/pkg/plugins"
 )
 
@@ -16,6 +17,7 @@ type CoreSettings struct {
 	NodeName     string `json:"node_name"`
 	PollInterval int    `json:"poll_interval"` // In seconds
 	Theme        string `json:"theme"`         // "dark", "matrix", etc.
+	APIToken     string `json:"api_token,omitempty"`
 }
 
 func getSettingsDir() string {
@@ -69,7 +71,9 @@ func saveCoreSettings(s CoreSettings) error {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return err
 	}
-	data, err := json.MarshalIndent(s, "", "  ")
+	toSave := s
+	toSave.APIToken = ""
+	data, err := json.MarshalIndent(toSave, "", "  ")
 	if err != nil {
 		return err
 	}
@@ -160,6 +164,11 @@ func presetPluginCategory(pluginName string) string {
 // GET /api/v2/settings
 func (h *PluginHandlers) GetAllSettings(w http.ResponseWriter, r *http.Request) {
 	core := loadCoreSettings()
+	if h.Store != nil {
+		if rec := APIKeyFromContext(r); rec == nil || state.KeyAllows(rec, state.ScopeKeysManage) {
+			core.APIToken = h.Store.GetPrimaryAPIKey()
+		}
+	}
 	sections := h.Manager.GetAllSettings()
 	if sections == nil {
 		sections = []plugins.PluginSettingSection{}
