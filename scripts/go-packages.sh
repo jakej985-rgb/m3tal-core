@@ -7,7 +7,7 @@
 set -euo pipefail
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-cd "$ROOT_DIR"
+cd "$ROOT_DIR" || exit 1
 
 # Directory names that only ever hold vendored third-party code.
 EXCLUDE_RE='/(node_modules|vendor|\.go_compiler)/'
