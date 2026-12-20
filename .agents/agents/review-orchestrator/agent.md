@@ -69,7 +69,7 @@ flowchart TD
 ### Step 2: Implement Code Changes
 - Write clean, modular, and idiomatic code adhering to M3TAL architecture.
 - Add or update relevant tests.
-- Run local compiler/test suites (`go test ./...`, `npm test`, `bash -n`, etc.) before committing.
+- Run local compiler/test suites (`make test`, `npm test`, `bash -n`, etc.) before committing.
 
 ### Step 3: Commit & Push to Feature Branch
 - Stage and commit changes with a descriptive conventional commit message:

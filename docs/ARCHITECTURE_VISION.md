@@ -53,5 +53,5 @@ Distributed strictly as a native Debian package (`.deb`), M3TAL Core runs direct
 A release of M3TAL Core is verified when:
 1. **Packaging**: Both `dpkg-deb` and `nfpm` package builders produce identical, lint-clean Debian packages (`m3tal_<version>_amd64.deb`).
 2. **CPU Baseline Verification**: Binaries execute cleanly without `SIGILL` on Nehalem-era baselines.
-3. **Verification**: `go test ./...` passes and the packaged `m3tal-api` serves `/api/v2/system/health` successfully.
-4. **Integration Testing**: All Go package test suites (`go test -v ./...`) pass with zero regressions.
+3. **Verification**: `make test` passes and the packaged `m3tal-api` serves `/api/v2/system/health` successfully.
+4. **Integration Testing**: All Go package test suites (`make test ARGS=-v`) pass with zero regressions.

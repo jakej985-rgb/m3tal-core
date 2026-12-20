@@ -105,8 +105,8 @@ Run Go tests:
 
 ```bash
 gofmt -l .
-go test ./...
-go test -race ./...
+make test
+make test ARGS=-race
 ```
 
 Build the GUI:

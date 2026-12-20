@@ -40,8 +40,10 @@ jobs:
           echo "$files"
           exit 1
         fi
+    - name: Vet Go packages
+      run: ./scripts/vet-go.sh
     - name: Run Go tests with the race detector
-      run: go test -race -v ./...
+      run: ./scripts/test-go.sh -race -v
     - name: Install nfpm
       run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.41.3
     - name: Build and test nfpm package

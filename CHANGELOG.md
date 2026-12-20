@@ -6,6 +6,9 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 
 ## [Unreleased]
 
+### Changed
+
+- Scoped `make test`, `make vet`, and CI Go checks (`scripts/test-go.sh`, `scripts/vet-go.sh`) to this module's own packages, excluding Go code vendored under `gui/node_modules`.
 ### Added
 
 - Plugin catalog now discovers plugins automatically from `m3tal-plugins/*/plugin.yaml` manifests and the APT `m3tal-plugin-*` index, so new plugins appear on the Plugins page without a hardcoded list; `generate_catalog.py` does the same.
