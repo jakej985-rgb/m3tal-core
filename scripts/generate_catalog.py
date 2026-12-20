@@ -140,8 +140,50 @@ DEFAULT_CATALOG = [
 ]
 
 
+def discover_manifest_entries(repo_dirs):
+    """Build catalog entries from <repo>/*/plugin.yaml (no hardcoded list)."""
+    try:
+        import yaml
+    except ImportError:
+        return []
+    found = []
+    for rdir in repo_dirs:
+        for path in sorted(glob.glob(os.path.join(rdir, "*", "plugin.yaml"))):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    doc = yaml.safe_load(f) or {}
+            except Exception:
+                continue
+            meta = doc.get("metadata") or {}
+            spec = doc.get("spec") or {}
+            ui = spec.get("ui") or {}
+            name = meta.get("name")
+            if not name:
+                continue
+            pkg = meta.get("package_name") or f"m3tal-plugin-{name}"
+            found.append({
+                "name": name,
+                "title": meta.get("title") or name,
+                "process_name": spec.get("process_name") or f"m3tal-{name}",
+                "package_name": pkg,
+                "category": ui.get("category_title") or (ui.get("category") or "General").title(),
+                "description": meta.get("description", ""),
+                "capabilities": spec.get("capabilities") or [],
+                "version": str(meta.get("version", "")),
+                "status": "available",
+                "apt_command": f"sudo apt install -y {pkg}",
+            })
+    return found
+
+
 def generate_catalog(output_path=None, search_dirs=None):
     entries = [dict(item) for item in DEFAULT_CATALOG]
+    known = {e["name"] for e in entries} | {e.get("package_name") for e in entries}
+    repo_dirs = [d for d in (".", "plugin-repo", "/home/m3tal/apps/m3tal-plugins") if os.path.isdir(d)]
+    for e in discover_manifest_entries(repo_dirs):
+        if e["name"] not in known and e["package_name"] not in known:
+            entries.append(e)
+            known.update({e["name"], e["package_name"]})
     if search_dirs is None:
         search_dirs = [
             ".",
