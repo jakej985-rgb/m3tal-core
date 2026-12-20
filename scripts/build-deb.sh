@@ -51,6 +51,7 @@ case "$PACKAGER" in
             "$STAGE_DIR/usr/share/icons/hicolor/scalable/apps"
 
         install -m 755 m3tal-api "$STAGE_DIR/usr/bin/"
+        install -m 755 scripts/m3tal-gui.sh "$STAGE_DIR/usr/bin/m3tal-gui"
 
         if [[ -d gui/dist ]]; then
             cp -a gui/dist/. "$STAGE_DIR/usr/share/m3tal/gui/"

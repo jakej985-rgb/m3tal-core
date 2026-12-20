@@ -16,6 +16,7 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 - Settings endpoint now returns the primary API token (`api_token`) from the key store without persisting it to the settings file.
 
 ### Fixed
+- Restored the standalone branded app-window launcher (`m3tal-gui` with Chromium/Chrome/Brave `--app` mode and `StartupWMClass=m3tal`, falling back to `xdg-open`) for the desktop entry instead of opening a plain browser tab.
 - Fixed dashboard GPU temperature showing raw template syntax instead of the Fahrenheit value, and tidied temp/VRAM wrapping on the GPU stat card.
 - Fixed System Specs reporting `1 Cores` on Linux by using `cpu.Counts(false)` for physical core count instead of `cpu.Info()[0].Cores`.
 - Added Linux DRM/hwmon AMD GPU detection (supporting both `amdgpu` and legacy `radeon` drivers) and a generic `lspci` display controller fallback when `nvidia-smi` is unavailable.

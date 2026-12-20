@@ -2,8 +2,9 @@
 Type=Application
 Name=M3TAL Core
 Comment=M3TAL Core System Monitor & Settings
-Exec=xdg-open http://localhost:5050/gui/
+Exec=m3tal-gui
 Icon=m3tal
 Terminal=false
 Categories=System;Utility;Settings;
+StartupWMClass=m3tal
 Keywords=system;monitor;settings;gpu;
