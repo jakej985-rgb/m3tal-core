@@ -43,6 +43,23 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 - Plugin manifests may set `spec.autostart: false` to opt out of automatic startup (global `M3TAL_PLUGINS_AUTOSTART=0` also disables it).
 - Plugin manifest `spec.command` and UI wildcard paths are validated before filesystem/exec use.
 
+## [0.26.1] - 2026-12-20
+
+### Overview & Release Highlights
+Release v0.26.1 delivers updates across 2 commits, providing system orchestration primitives, Debian distribution, and ecosystem automation.
+
+### 📦 Packaging & Debian Distribution
+- **Merge pull request #175 from jakej985-rgb/fix/pub-deb-catalog-poll** (`d642c908`):
+  - *What Changed*: fix(ci): retry plugin catalog verification until Pages matches
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+
+### 🐛 Bug Fixes & Stability
+- **fix(ci): retry plugin catalog verification until Pages matches** (`3afe34df`):
+  - *What Changed*: Implemented changes described in commit.
+  - *Why*: Enhanced system reliability, packaging compliance, or workflow automation.
+
+---
+
 ## [0.26.0] - 2026-12-20
 
 ### Overview & Release Highlights
