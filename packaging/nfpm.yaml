@@ -35,11 +35,11 @@ contents:
     dst: /lib/systemd/system/m3tal-api.service
     type: "config"
 
-  - src: ./docs/goback_logo.svg
+  - src: ./docs/m3tal_logo.svg
     dst: /usr/share/icons/hicolor/scalable/apps/m3tal.svg
     type: "file"
 
-  - src: ./docs/goback_logo.svg
+  - src: ./docs/m3tal_logo.svg
     dst: /usr/share/pixmaps/m3tal.svg
     type: "file"
 
