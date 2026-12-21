@@ -5,6 +5,7 @@ Comment=M3TAL Core System Monitor & Settings
 Exec=m3tal-gui
 Icon=m3tal
 Terminal=false
+StartupNotify=true
 Categories=System;Utility;Settings;
 StartupWMClass=m3tal
 Keywords=system;monitor;settings;gpu;

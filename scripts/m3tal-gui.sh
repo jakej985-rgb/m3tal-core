@@ -32,6 +32,40 @@ fi
 URL="${1:-http://localhost:${PORT}/gui/}"
 PROFILE_DIR="${CONFIG_DIR}/browser-profile"
 
+# Resolve packaged icon (prefer 256x256 PNG for XFCE/XApp/GTK window icons).
+ICON_PATH=""
+for candidate in \
+    /usr/share/icons/hicolor/256x256/apps/m3tal.png \
+    /usr/share/icons/hicolor/scalable/apps/m3tal.svg; do
+    if [[ -f "$candidate" ]]; then
+        ICON_PATH="$candidate"
+        break
+    fi
+done
+
+# Detect display server (wayland / x11 / unknown).
+DISPLAY_SERVER="${XDG_SESSION_TYPE:-}"
+DISPLAY_SERVER="${DISPLAY_SERVER,,}"
+if [[ "$DISPLAY_SERVER" != "wayland" && "$DISPLAY_SERVER" != "x11" ]]; then
+    if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+        DISPLAY_SERVER="wayland"
+    elif [[ -n "${DISPLAY:-}" ]]; then
+        DISPLAY_SERVER="x11"
+    else
+        DISPLAY_SERVER="unknown"
+    fi
+fi
+
+# Detect desktop environment (cinnamon, xfce, mate, gnome, kde, sway, hyprland, ...).
+DESKTOP_ENV="${XDG_CURRENT_DESKTOP:-${DESKTOP_SESSION:-}}"
+DESKTOP_ENV="${DESKTOP_ENV,,}"
+
+# Force GTK window icon on XApp-based desktops (Linux Mint Cinnamon/XFCE/MATE).
+# Harmless no-op when libxapp is not loaded.
+if [[ -n "$ICON_PATH" ]]; then
+    export XAPP_FORCE_GTKWINDOW_ICON="$ICON_PATH"
+fi
+
 CHROMIUM_BROWSERS=(
     google-chrome
     google-chrome-stable
@@ -46,16 +80,22 @@ CHROMIUM_BROWSERS=(
     opera
 )
 
+CHROMIUM_ARGS=(
+    "--app=${URL}"
+    --window-size=1280,850
+    --class=m3tal
+    "--user-data-dir=${PROFILE_DIR}"
+    --no-first-run
+    --no-default-browser-check
+)
+if [[ "$DISPLAY_SERVER" == "wayland" ]]; then
+    CHROMIUM_ARGS+=(--ozone-platform-hint=auto)
+fi
+
 for browser in "${CHROMIUM_BROWSERS[@]}"; do
     if command -v "$browser" >/dev/null 2>&1; then
         mkdir -p "$PROFILE_DIR"
-        exec "$browser" \
-            "--app=${URL}" \
-            --window-size=1280,850 \
-            --class=m3tal \
-            "--user-data-dir=${PROFILE_DIR}" \
-            --no-first-run \
-            --no-default-browser-check
+        exec "$browser" "${CHROMIUM_ARGS[@]}"
     fi
 done
 
@@ -74,6 +114,14 @@ EOF
             cat > "${FF_PROFILE}/chrome/userChrome.css" <<'EOF'
 #TabsToolbar, #nav-bar, #PersonalToolbar { visibility: collapse !important; }
 EOF
+        fi
+        if [[ "$DISPLAY_SERVER" == "wayland" ]]; then
+            export MOZ_ENABLE_WAYLAND=1
+        fi
+        # Note: DESKTOP_ENV is recognized above; XFCE/Cinnamon/MATE use XAPP_FORCE_GTKWINDOW_ICON,
+        # while GNOME/KDE/Wayland match StartupWMClass=m3tal via --class and --name.
+        if [[ "$DESKTOP_ENV" == *kde* || "$DESKTOP_ENV" == *plasma* ]]; then
+            export GTK_USE_PORTAL=1
         fi
         exec "$ff" --no-remote --class=m3tal --name=m3tal --profile "$FF_PROFILE" --new-window "$URL"
     fi
