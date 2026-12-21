@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Launch the M3TAL Core web GUI in a standalone branded app window.
 # Prefers Chromium-based --app mode with a dedicated profile and WM class,
-# falling back to xdg-open if none is installed.
+# then Firefox with a chromeless dedicated profile, falling back to xdg-open.
 set -euo pipefail
 
 read_port_from_file() {
@@ -25,13 +25,28 @@ elif [[ -r "${CONFIG_DIR}/gui.env" ]] && read_port_from_file "${CONFIG_DIR}/gui.
 elif [[ -r /etc/m3tal/.env ]]; then
     read_port_from_file /etc/m3tal/.env || true
 elif [[ -e /etc/m3tal/.env ]]; then
-    echo "m3tal-gui: /etc/m3tal/.env is not readable; defaulting to port ${PORT} (set API_PORT or ${CONFIG_DIR}/gui.env to override)" >&2
+    echo "m3tal-gui: /etc/m3tal/.env is not readable; using port ${PORT}" >&2
+    echo "m3tal-gui: set API_PORT or ${CONFIG_DIR}/gui.env to override" >&2
 fi
 
 URL="${1:-http://localhost:${PORT}/gui/}"
 PROFILE_DIR="${CONFIG_DIR}/browser-profile"
 
-for browser in google-chrome chromium chromium-browser brave-browser; do
+CHROMIUM_BROWSERS=(
+    google-chrome
+    google-chrome-stable
+    chromium
+    chromium-browser
+    brave-browser
+    brave
+    microsoft-edge
+    microsoft-edge-stable
+    vivaldi
+    vivaldi-stable
+    opera
+)
+
+for browser in "${CHROMIUM_BROWSERS[@]}"; do
     if command -v "$browser" >/dev/null 2>&1; then
         mkdir -p "$PROFILE_DIR"
         exec "$browser" \
@@ -41,6 +56,26 @@ for browser in google-chrome chromium chromium-browser brave-browser; do
             "--user-data-dir=${PROFILE_DIR}" \
             --no-first-run \
             --no-default-browser-check
+    fi
+done
+
+for ff in firefox firefox-esr librewolf; do
+    if command -v "$ff" >/dev/null 2>&1; then
+        FF_PROFILE="${CONFIG_DIR}/firefox-profile"
+        mkdir -p "${FF_PROFILE}/chrome"
+        if [[ ! -f "${FF_PROFILE}/user.js" ]]; then
+            cat > "${FF_PROFILE}/user.js" <<'EOF'
+user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
+user_pref("browser.tabs.inTitlebar", 0);
+user_pref("browser.shell.checkDefaultBrowser", false);
+EOF
+        fi
+        if [[ ! -f "${FF_PROFILE}/chrome/userChrome.css" ]]; then
+            cat > "${FF_PROFILE}/chrome/userChrome.css" <<'EOF'
+#TabsToolbar, #nav-bar, #PersonalToolbar { visibility: collapse !important; }
+EOF
+        fi
+        exec "$ff" --no-remote --class=m3tal --name=m3tal --profile "$FF_PROFILE" --new-window "$URL"
     fi
 done
 

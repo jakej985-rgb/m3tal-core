@@ -6,6 +6,10 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 
 ## [Unreleased]
 
+### Added
+
+- Expanded `m3tal-gui` browser detection to include `google-chrome-stable`, `brave`, Microsoft Edge, Vivaldi, Opera (`--app` mode), and Firefox / `firefox-esr` / LibreWolf (chromeless dedicated profile with `--class=m3tal`).
+
 ## [0.27.0] - 2026-12-20
 
 ### Changed
