@@ -6,6 +6,10 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 
 ## [Unreleased]
 
+### Added
+
+- Added a Firefox standalone-window fallback (dedicated profile with hidden tab/URL bars and `--class=m3tal`) to `m3tal-gui` for systems without Chrome/Chromium/Brave.
+
 ## [0.27.0] - 2026-12-20
 
 ### Changed
