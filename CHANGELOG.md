@@ -6,9 +6,19 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-21
+
 ### Fixed
 
 - Added display-server (Wayland/X11) and desktop-environment detection to `m3tal-gui`, including `XAPP_FORCE_GTKWINDOW_ICON` for Linux Mint XFCE/Cinnamon/MATE window icons, `MOZ_ENABLE_WAYLAND=1` / `--ozone-platform-hint=auto` on Wayland, and `StartupNotify=true` in `m3tal.desktop`.
+
+Release v0.29.0 includes 2 commits.
+
+### 🎨 Web GUI & Dashboard
+- **Merge pull request #184 from jakej985-rgb/feat/gui-launcher-de-wayland** (`33dad4f0`): feat(gui-launcher): detect desktop environment and Wayland/X11 session
+- **feat(gui-launcher): detect desktop environment and Wayland/X11 session** (`44d8a093`)
+
+---
 
 ## [0.28.0] - 2026-12-20
 
