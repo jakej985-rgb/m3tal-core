@@ -32,7 +32,21 @@ fi
 URL="${1:-http://localhost:${PORT}/gui/}"
 PROFILE_DIR="${CONFIG_DIR}/browser-profile"
 
-for browser in google-chrome chromium chromium-browser brave-browser microsoft-edge microsoft-edge-stable; do
+CHROMIUM_BROWSERS=(
+    google-chrome
+    google-chrome-stable
+    chromium
+    chromium-browser
+    brave-browser
+    brave
+    microsoft-edge
+    microsoft-edge-stable
+    vivaldi
+    vivaldi-stable
+    opera
+)
+
+for browser in "${CHROMIUM_BROWSERS[@]}"; do
     if command -v "$browser" >/dev/null 2>&1; then
         mkdir -p "$PROFILE_DIR"
         exec "$browser" \
@@ -45,22 +59,24 @@ for browser in google-chrome chromium chromium-browser brave-browser microsoft-e
     fi
 done
 
-if command -v firefox >/dev/null 2>&1; then
-    FF_PROFILE="${CONFIG_DIR}/firefox-profile"
-    mkdir -p "${FF_PROFILE}/chrome"
-    if [[ ! -f "${FF_PROFILE}/user.js" ]]; then
-        cat > "${FF_PROFILE}/user.js" <<'EOF'
+for ff in firefox firefox-esr librewolf; do
+    if command -v "$ff" >/dev/null 2>&1; then
+        FF_PROFILE="${CONFIG_DIR}/firefox-profile"
+        mkdir -p "${FF_PROFILE}/chrome"
+        if [[ ! -f "${FF_PROFILE}/user.js" ]]; then
+            cat > "${FF_PROFILE}/user.js" <<'EOF'
 user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
 user_pref("browser.tabs.inTitlebar", 0);
 user_pref("browser.shell.checkDefaultBrowser", false);
 EOF
-    fi
-    if [[ ! -f "${FF_PROFILE}/chrome/userChrome.css" ]]; then
-        cat > "${FF_PROFILE}/chrome/userChrome.css" <<'EOF'
+        fi
+        if [[ ! -f "${FF_PROFILE}/chrome/userChrome.css" ]]; then
+            cat > "${FF_PROFILE}/chrome/userChrome.css" <<'EOF'
 #TabsToolbar, #nav-bar, #PersonalToolbar { visibility: collapse !important; }
 EOF
+        fi
+        exec "$ff" --no-remote --class=m3tal --profile "$FF_PROFILE" --new-window "$URL"
     fi
-    exec firefox --no-remote --class=m3tal --profile "$FF_PROFILE" --new-window "$URL"
-fi
+done
 
 exec xdg-open "$URL"

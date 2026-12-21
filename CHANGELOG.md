@@ -8,7 +8,7 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 
 ### Added
 
-- Added Microsoft Edge (`microsoft-edge`, `microsoft-edge-stable`) and a Firefox standalone-window fallback (dedicated profile with hidden tab/URL bars and `--class=m3tal`) to `m3tal-gui`.
+- Expanded `m3tal-gui` browser detection to include `google-chrome-stable`, `brave`, Microsoft Edge, Vivaldi, Opera (`--app` mode), and Firefox / `firefox-esr` / LibreWolf (chromeless dedicated profile with `--class=m3tal`).
 
 ## [0.27.0] - 2026-12-20
 
