@@ -6,6 +6,10 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 
 ## [Unreleased]
 
+### Changed
+
+- Updated the M3TAL Core desktop icon and GUI favicon to the pink-and-orange hexagonal `M` emblem (transparent squircle, installed as both SVG and 256×256 PNG).
+
 ### Added
 
 - Expanded `m3tal-gui` browser detection to include `google-chrome-stable`, `brave`, Microsoft Edge, Vivaldi, Opera (`--app` mode), and Firefox / `firefox-esr` / LibreWolf (chromeless dedicated profile with `--class=m3tal`).
