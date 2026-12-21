@@ -48,7 +48,8 @@ case "$PACKAGER" in
             "$STAGE_DIR/lib/systemd/system" \
             "$STAGE_DIR/usr/share/applications" \
             "$STAGE_DIR/usr/share/pixmaps" \
-            "$STAGE_DIR/usr/share/icons/hicolor/scalable/apps"
+            "$STAGE_DIR/usr/share/icons/hicolor/scalable/apps" \
+            "$STAGE_DIR/usr/share/icons/hicolor/256x256/apps"
 
         install -m 755 m3tal-api "$STAGE_DIR/usr/bin/"
         install -m 755 scripts/m3tal-gui.sh "$STAGE_DIR/usr/bin/m3tal-gui"
@@ -62,7 +63,9 @@ case "$PACKAGER" in
         install -m 644 packaging/m3tal-api.service "$STAGE_DIR/lib/systemd/system/m3tal-api.service"
         install -m 644 packaging/m3tal.desktop "$STAGE_DIR/usr/share/applications/m3tal.desktop"
         install -m 644 docs/m3tal_logo.svg "$STAGE_DIR/usr/share/icons/hicolor/scalable/apps/m3tal.svg"
+        install -m 644 docs/m3tal_logo.png "$STAGE_DIR/usr/share/icons/hicolor/256x256/apps/m3tal.png"
         install -m 644 docs/m3tal_logo.svg "$STAGE_DIR/usr/share/pixmaps/m3tal.svg"
+        install -m 644 docs/m3tal_logo.png "$STAGE_DIR/usr/share/pixmaps/m3tal.png"
 
         cat > "$STAGE_DIR/DEBIAN/control" <<EOF
 Package: m3tal

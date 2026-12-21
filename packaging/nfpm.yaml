@@ -45,8 +45,16 @@ contents:
     dst: /usr/share/icons/hicolor/scalable/apps/m3tal.svg
     type: "file"
 
+  - src: ./docs/m3tal_logo.png
+    dst: /usr/share/icons/hicolor/256x256/apps/m3tal.png
+    type: "file"
+
   - src: ./docs/m3tal_logo.svg
     dst: /usr/share/pixmaps/m3tal.svg
+    type: "file"
+
+  - src: ./docs/m3tal_logo.png
+    dst: /usr/share/pixmaps/m3tal.png
     type: "file"
 
   - src: ./packaging/m3tal.desktop
