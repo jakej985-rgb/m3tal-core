@@ -32,7 +32,7 @@ fi
 URL="${1:-http://localhost:${PORT}/gui/}"
 PROFILE_DIR="${CONFIG_DIR}/browser-profile"
 
-for browser in google-chrome chromium chromium-browser brave-browser; do
+for browser in google-chrome chromium chromium-browser brave-browser microsoft-edge microsoft-edge-stable; do
     if command -v "$browser" >/dev/null 2>&1; then
         mkdir -p "$PROFILE_DIR"
         exec "$browser" \
