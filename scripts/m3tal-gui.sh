@@ -75,7 +75,7 @@ EOF
 #TabsToolbar, #nav-bar, #PersonalToolbar { visibility: collapse !important; }
 EOF
         fi
-        exec "$ff" --no-remote --class=m3tal --profile "$FF_PROFILE" --new-window "$URL"
+        exec "$ff" --no-remote --class=m3tal --name=m3tal --profile "$FF_PROFILE" --new-window "$URL"
     fi
 done
 
