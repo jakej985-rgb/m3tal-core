@@ -6,6 +6,8 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-20
+
 ### Changed
 
 - Updated the M3TAL Core desktop icon and GUI favicon to the pink-and-orange hexagonal `M` emblem (transparent squircle, installed as both SVG and 256×256 PNG).
@@ -13,6 +15,33 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 ### Added
 
 - Expanded `m3tal-gui` browser detection to include `google-chrome-stable`, `brave`, Microsoft Edge, Vivaldi, Opera (`--app` mode), and Firefox / `firefox-esr` / LibreWolf (chromeless dedicated profile with `--class=m3tal`).
+
+Release v0.28.0 includes 17 commits.
+
+### 🚀 New Features & Capabilities
+- **Merge pull request #182 from jakej985-rgb/feat/pink-orange-app-icon** (`791d99c4`): feat(branding): update app icon and favicon to pink-and-orange emblem
+- **Merge remote-tracking branch 'origin/main' into feat/pink-orange-app-icon** (`7ebeb5aa`): # Conflicts: #	CHANGELOG.md
+- **feat(branding): update app icon and favicon to pink-and-orange emblem** (`03d3284f`)
+- **Merge pull request #180 from jakej985-rgb/release/v0.27.0** (`7396b3bd`): chore(release): bump version to v0.27.0
+- **chore(release): bump version to v0.27.0** (`3ed975ba`)
+
+### 🎨 Web GUI & Dashboard
+- **Merge pull request #181 from jakej985-rgb/feat/m3tal-gui-firefox-fallback** (`0e2a6c48`): feat(gui-launcher): add Firefox chromeless window fallback
+- **fix(gui-launcher): pass --name=m3tal to Firefox for Wayland grouping** (`4a354e3b`)
+- **feat(gui-launcher): add common stock Linux browsers** (`e51346c6`)
+- **feat(gui-launcher): include Microsoft Edge in app-mode detection** (`52524898`)
+- **feat(gui-launcher): add Firefox chromeless window fallback** (`15e16cf9`)
+- **Merge pull request #177 from jakej985-rgb/feat/restore-standalone-gui-launcher** (`91c43040`): feat(packaging): restore standalone m3tal-gui app-window launcher
+- **fix(gui-launcher): support API_PORT env and user gui.env override** (`8fb8298b`)
+- **feat(packaging): restore standalone m3tal-gui app-window launcher** (`8cdb66ef`)
+
+### 🐛 Bug Fixes & Stability
+- **Merge pull request #178 from jakej985-rgb/fix/release-changelog-generator** (`ac87eaee`): fix(scripts): promote [Unreleased] notes and drop changelog boilerplate
+- **fix(scripts): match optional v-prefix in changelog release headings** (`682e728a`)
+- **fix(ci): drop [skip ci] from bump PR commits so changelog runs** (`0c50990c`)
+- **fix(scripts): promote [Unreleased] notes and drop changelog boilerplate** (`e9464305`)
+
+---
 
 ## [0.27.0] - 2026-12-20
 
