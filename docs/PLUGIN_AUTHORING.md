@@ -140,7 +140,7 @@ Request params:
 
 ```json
 {
-  "core_version": "0.25.8",
+  "core_version": "0.29.0",
   "config": {}
 }
 ```
