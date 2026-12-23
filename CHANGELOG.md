@@ -6,6 +6,15 @@ All notable changes to **M3TAL Core** are documented in this file following the 
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-12-23
+
+Release v0.29.1 includes 1 commit.
+
+### 🏗️ Architecture & Core System Primitives
+- **docs: update m3tal-core core_version example to 0.29.0 (#186)** (`107c7c3c`): Update docs/PLUGIN_AUTHORING.md core_version example from 0.25.8 to 0.29.0 to match VERSION.
+
+---
+
 ## [0.29.0] - 2026-12-21
 
 ### Fixed
